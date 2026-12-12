@@ -10,34 +10,34 @@ function el(tag, props = {}, ...kids) {
 function link(url, text) {
   return /^https?:\/\//i.test(url || "") ? el("a", { href: url, target: "_blank", rel: "noopener" }, text) : el("span", {}, text);
 }
-const money = (n) => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: n % 1 ? 2 : 0 });
 const when = (d) => d.toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
 const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 
-// ---------- windows in the illustration ----------
-{
-  const ns = "http://www.w3.org/2000/svg";
-  const panes = [[140, 146, 76, 92, 1], [278, 146, 100, 84, 1], [140, 300, 76, 92, 1], [278, 300, 100, 84, 0], [140, 452, 76, 84, 1]];
-  for (const [x, y, w, h, warm] of panes) {
-    for (const [tag, at] of [
-      ["rect", { x: x - 5, y: y - 5, width: w + 10, height: h + 10, fill: "#e8ddd0" }],
-      ["rect", { x, y, width: w, height: h, fill: warm ? "url(#warm)" : "url(#cold)" }],
-      ["path", { d: `M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}`, stroke: "#e8ddd0", "stroke-width": 5 }],
-      ...(warm ? [] : [["path", { d: `M${x} ${y + h}v-34q4 24 26 25t30 9zM${x + w / 2 + 2} ${y + h}q22-4 30-12t18-20v32z`, fill: "#d8eefa" }]]),
-    ]) {
-      const node = document.createElementNS(ns, tag);
-      for (const [k, v] of Object.entries(at)) node.setAttribute(k, v);
-      $("panes").append(node);
-    }
+// ---------- tabs ----------
+const TABS = ["check", "progress"];
+function tab(name, focus) {
+  for (const t of TABS) {
+    const on = t === name;
+    $("tab-" + t).hidden = !on;
+    $("t-" + t).setAttribute("aria-selected", String(on));
+    $("t-" + t).tabIndex = on ? 0 : -1;
   }
+  if (focus) $("t-" + name).focus();
+  window.scrollTo({ top: 0 });
 }
+for (const t of TABS) $("t-" + t).addEventListener("click", () => tab(t));
+document.querySelector("[role=tablist]").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const i = TABS.findIndex((t) => $("t-" + t).getAttribute("aria-selected") === "true");
+  tab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true);
+});
 
 // ---------- chat ----------
 const EXAMPLES = [
   ["62° at 9pm, cold radiators", "It's 62 degrees in my apartment at 9pm and the radiators are cold. Is my landlord breaking the law?"],
   ["Bed bugs in my bedroom", "I found bed bugs in my bedroom. What does my landlord have to do?"],
 ];
-const state = { problem: "", answers: [], queue: [], busy: false, started: 0, trace: null, waiting: {} };
+const state = { problem: "", answers: [], queue: [], busy: false, trace: null, waiting: {} };
 
 function say(text, me) {
   const node = el("div", { className: me ? "msg me" : "msg" }, text);
@@ -53,19 +53,31 @@ function setBusy(busy) {
   $("send").disabled = busy;
   $("problem").disabled = busy;
 }
+const PLACEHOLDER = "e.g. The heat has been out since Monday and my landlord isn't answering.";
+// The send button is an icon, so its name lives in aria-label and title.
+function sendLabel(text) {
+  $("send").setAttribute("aria-label", text);
+  $("send").title = text;
+}
 function examples() {
   chips(EXAMPLES.map(([label, text]) => [label, () => submit(text)]));
 }
 function reset() {
   Object.assign(state, { problem: "", answers: [], queue: [], trace: null, waiting: {} });
   $("log").replaceChildren();
-  $("report").hidden = true;
-  $("report").replaceChildren();
-  $("problem").placeholder = "It's freezing in here and the radiators are cold";
-  $("send").textContent = "Check";
+  $("answer").hidden = true;
+  $("answer").replaceChildren();
+  $("flag").hidden = true;
+  $("pcount").textContent = "";
+  $("progress").replaceChildren(el("h1", {}, "Progress"), el("p", { className: "sub" }, "Check a problem first. The steps to take will show up here."));
+  $("problem").placeholder = PLACEHOLDER;
+  sendLabel("Check");
+  $("main").classList.remove("started");
   setBusy(false);
+  composer(true);
   examples();
-  window.scrollTo({ top: 0 });
+  tab("check");
+  $("problem").focus();
 }
 function askNext() {
   const q = state.queue[0];
@@ -73,7 +85,7 @@ function askNext() {
   setBusy(false);
   say(q.text);
   $("problem").placeholder = "Type your answer";
-  $("send").textContent = "Reply";
+  sendLabel("Reply");
   chips([...q.options.map((o) => [o, () => submit(o)]), ["Skip", () => submit("")]]);
 }
 function submit(raw) {
@@ -82,6 +94,7 @@ function submit(raw) {
   const q = state.queue[0];
   if (!q && text.length < 3) return $("problem").focus();
   $("problem").value = "";
+  $("main").classList.add("started");
   say(text || "Skip", true);
   chips([]);
   if (q) {
@@ -91,7 +104,6 @@ function submit(raw) {
   }
   state.problem = text;
   state.answers = [];
-  state.started = 0;
   check();
 }
 $("composer").addEventListener("submit", (e) => { e.preventDefault(); submit($("problem").value); });
@@ -137,14 +149,13 @@ function failed(message) {
 async function showSaved() {
   const res = await fetch("/api/saved").catch(() => null);
   if (!res?.ok) return say("There's no saved run yet.");
-  show(await res.json(), null);
+  show(await res.json());
 }
 function check() {
   setBusy(true);
   chips([]);
   state.trace = null;
   state.waiting = {};
-  state.started = performance.now();
   const rent = parseFloat($("rent").value.replace(/[$,\s]/g, ""));
   runCheck({
     problem: state.problem, answers: state.answers, language: $("language").value,
@@ -152,57 +163,57 @@ function check() {
   }, {
     step,
     questions: (qs) => { state.queue = qs; askNext(); },
-    report: (r) => { show(r, (performance.now() - state.started) / 1000); },
+    report: show,
     error: failed,
   }).catch(() => failed("The connection dropped."));
 }
 
-// ---------- report ----------
-const band = (cls, ...kids) => el("section", { className: "band " + cls }, el("div", { className: "in" }, ...kids));
+// ---------- the answer (Check tab) ----------
+const VERDICT = { violation: "Violation", no_violation: "No violation found", unclear: "Unclear" };
+function answer(r) {
+  const ok = r.citations.filter((c) => c.verified).length;
+  const sources = r.citations.length ? el("details", { className: "sources" },
+    el("summary", {}, `Sources: ${ok} of ${r.citations.length} quotes matched`),
+    el("p", { className: "note" }, r.sources_read_at ? `Tavily didn't answer, so these are the pages it read ${when(new Date(r.sources_read_at))}. Each quote was checked word for word against that copy.` : "Each quote was checked word for word against the page."),
+    el("ul", { className: "quotes" }, r.citations.map((c) => el("li", {}, el("p", { className: "claim" }, c.claim), el("blockquote", {}, `“${c.quote}”`),
+      el("small", { className: c.verified ? "ok" : "bad" }, c.verified ? "✓ Quote found in source" : "✗ Quote not matched, check the source"),
+      el("small", {}, link(c.url, c.title), { official: ", official source", nonprofit: ", tenant nonprofit", other: "" }[c.tier]))))) : null;
+  $("answer").replaceChildren(
+    el("div", { className: "card verdict" },
+      el("div", { className: "head" }, el("h2", { tabIndex: -1, id: "headline" }, r.headline), el("span", { className: "pill " + r.verdict }, VERDICT[r.verdict] || r.verdict)),
+      el("p", { className: "summary" }, r.summary),
+      r.rule ? el("dl", { className: "temps" }, el("div", {}, el("dt", {}, "Your home"), el("dd", {}, r.rule.actual)), el("div", {}, el("dt", {}, "Required"), el("dd", {}, r.rule.required))) : null,
+      r.rule?.caveats.length ? el("ul", { className: "caveats" }, r.rule.caveats.map((c) => el("li", {}, c))) : null),
+    el("div", { className: "row" },
+      el("button", { type: "button", onclick: () => tab("progress") }, "See your steps"),
+      el("button", { type: "button", className: "ghost", onclick: reset }, "Check something else")),
+    sources);
+  $("answer").hidden = false;
+}
+
+// ---------- the steps (Progress tab) ----------
 async function copy(button, text) {
   const label = button.textContent;
   try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; } catch { button.textContent = "Select the text and copy it"; }
   setTimeout(() => (button.textContent = label), 1800);
 }
 
-function verdictBand(r) {
-  const temps = r.issue === "heat" && r.rule && [r.rule.actual, r.rule.required].map((t) => t.match(/^([\d.]+)°F\s*(.*)$/));
-  let gap = null;
-  if (temps && temps.every(Boolean)) {
-    gap = el("div", { className: "gap" },
-      el("div", { className: "now" }, el("b", {}, temps[0][1] + "°"), el("span", {}, "Your home " + temps[0][2])),
-      el("div", { className: "must" }, el("b", {}, temps[1][1] + "°"), el("span", {}, "Required " + temps[1][2].replace(/[()]/g, ""))));
-    $("tagtemp").textContent = Math.round(temps[0][1]) + "°";
-  } else if (r.rule) {
-    gap = el("div", { className: "gap words" }, el("div", { className: "now" }, el("b", {}, r.rule.actual), el("span", {}, "Where you are")),
-      el("div", { className: "must" }, el("b", {}, r.rule.required), el("span", {}, "What's required")));
-  }
-  return band("verdict " + r.verdict, el("div", {}, el("h2", { tabIndex: -1, id: "headline" }, r.headline), el("p", {}, r.summary),
-    r.rule?.caveats.length ? el("ul", { className: "caveats" }, r.rule.caveats.map((c) => el("li", {}, c))) : null), gap);
-}
-
-function clockBand(r) {
-  if (!r.rule?.clock.length) return null;
-  const rows = r.rule.clock.map((c) => {
-    const due = el("p", { className: "due" });
+// Only things the tenant does: document, send, file, call. Built from the structured report
+// (the Python-made evidence list, the letter, the 311 packet, the help list), not from next_steps,
+// which can include checks and advice that aren't actions.
+function deadlines(r) {
+  const rows = (r.rule?.clock || []).map((c) => {
     const span = c.after.match(/(\d+)\s*(hour|day)/i);
-    const fromNotice = /notice/i.test(c.after);
-    return { c, due, span, fromNotice, at: c.due_at ? new Date(c.due_at) : null,
-      node: el("div", {}, el("div", { className: "t" }, span ? `${span[1]} ${span[2]}s` : ""), el("h3", {}, c.label), due, el("p", {}, c.right), el("p", { className: "note" }, `${c.after}. ${c.law}`)) };
+    return { c, span, fromNotice: /notice/i.test(c.after), at: c.due_at ? new Date(c.due_at) : null };
   });
-  const cal = el("button", { type: "button", className: "ghost", onclick: () => calendar(rows) }, "Add deadlines to calendar");
-  const sent = el("button", { type: "button", onclick: () => {
-    const now = new Date();
-    for (const x of rows) if (x.fromNotice && x.span) x.at = new Date(now.getTime() + x.span[1] * (x.span[2].toLowerCase() === "hour" ? 36e5 : 864e5));
-    sent.remove(); paint();
-  } }, "I sent my letter just now");
-  function paint() {
-    for (const x of rows) x.due.textContent = x.at ? when(x.at) : x.fromNotice ? "Starts when you send the letter" : "";
-    cal.hidden = !rows.some((x) => x.at);
-  }
-  if (rows.filter((x) => x.fromNotice).every((x) => x.at)) sent.hidden = true;
-  paint();
-  return band("clock", el("h2", {}, "Your clock"), el("div", { className: "rows" }, rows.map((x) => x.node)), el("div", { className: "row" }, sent, cal));
+  return {
+    rows,
+    start() {
+      const now = Date.now();
+      for (const x of rows) if (x.fromNotice && x.span && !x.at) x.at = new Date(now + x.span[1] * (x.span[2].toLowerCase() === "hour" ? 36e5 : 864e5));
+    },
+    clear() { for (const x of rows) if (!x.c.due_at) x.at = null; },
+  };
 }
 function calendar(rows) {
   const stamp = (d) => d.toISOString().replace(/[-:]|\.\d+/g, "");
@@ -213,104 +224,118 @@ function calendar(rows) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-function fileBand(r) {
-  if (!r.letter) return null;
-  const letter = el("textarea", { id: "letter", value: r.letter, spellcheck: false });
-  const copyLetter = el("button", { type: "button", onclick: () => copy(copyLetter, letter.value) }, "Copy letter");
-  const print = el("button", { type: "button", className: "ghost", onclick: () => { $("printable").textContent = letter.value; window.print(); } }, "Print");
-  const mail = el("button", { type: "button", className: "ghost", onclick: () => { location.href = `mailto:?subject=${encodeURIComponent("Written notice about my apartment")}&body=${encodeURIComponent(letter.value)}`; } }, "Open in email");
+// Each step: a short label for the bar, a title, what the "done" button says, and its content (built once, so edits to the letter survive switching steps).
+function stepsFor(r, clock) {
+  const steps = [];
   const f = r.filing;
-  const answers = f && f.form_311.map((x) => `${x.label}: ${x.value}`).join("\n") + `\n\n${r.script_311}`;
-  const copy311 = el("button", { type: "button", onclick: () => copy(copy311, answers) }, "Copy 311 answers");
-  return band("file", el("h2", {}, "Ready to file"), el("p", { className: "lead" }, "Nothing is sent for you. Check it, fill in the [brackets], and send it yourself."),
-    el("div", { className: "two" },
-      el("div", {}, el("h3", {}, el("label", { htmlFor: "letter" }, "1. Letter to your landlord")), letter, el("div", { className: "row" }, copyLetter, print, mail), f ? el("p", { className: "note", style: "margin-top:12px" }, f.deliver_notice) : null),
-      f ? el("div", { className: "stack" },
-        el("div", {}, el("h3", {}, "2. City complaint"), el("dl", {}, f.form_311.map((x) => el("div", {}, el("dt", {}, x.label), el("dd", {}, x.value))), el("div", {}, el("dt", {}, "If you call 311, say"), el("dd", {}, r.script_311))),
-          el("div", { className: "row" }, copy311, Object.assign(link(f.url_311, "Open 311"), { className: "btn ghost" }))),
-        el("div", {}, el("h3", {}, "3. Evidence to keep"), el("ul", { className: "check" }, f.evidence.map((x) => el("li", {}, el("label", {}, el("input", { type: "checkbox" }), el("span", {}, x))))))) : null));
-}
 
-function quotesBand(r) {
-  if (!r.citations.length) return null;
-  return band("", el("h2", {}, "Where this comes from"), el("p", { className: "lead" }, r.sources_read_at ? `Tavily didn't answer, so these are the pages it read ${when(new Date(r.sources_read_at))}. Each quote was checked word for word against that copy.` : r.mode === "live" ? "Tavily read these pages just now. Each quote was checked word for word against the page." : "Each quote was checked word for word against the page."),
-    el("div", { className: "quotes" }, r.citations.map((c) => el("div", {}, el("p", { className: "claim" }, c.claim), el("blockquote", {}, `“${c.quote}”`),
-      el("small", { className: c.verified ? "ok" : "bad" }, c.verified ? "✓ Quote found in source" : "✗ Quote not matched, check the source"),
-      el("small", {}, link(c.url, c.title), { official: ", official source", nonprofit: ", tenant nonprofit", other: "" }[c.tier])))));
-}
+  const record = (f?.evidence || []).filter((x) => !/letter|311|receipt/i.test(x));
+  if (record.length) steps.push({ label: "Document it", title: "Document the problem", doneLabel: "Done",
+    node: [el("p", {}, "Keep these. They back up your letter and your 311 complaint."), el("ul", { className: "todo" }, record.map((x) => el("li", {}, x)))] });
 
-function impactBand(r, seconds) {
-  if (!r.rule || r.verdict === "no_violation") return null;
-  const ok = r.citations.filter((c) => c.verified).length;
-  const heat = r.issue === "heat";
-  return band("", el("h2", {}, "Before and after"), el("div", { className: "compare" },
-    el("div", { className: "was" }, el("h3", {}, "Before"), el("ul", {}, (heat ? ["Cold, and not sure it's illegal", "Maybe a 311 call", "No written notice, so no clock", "Full rent paid"] : ["Not sure who pays", "A phone call, nothing in writing", "The landlord's 10 days never start", "It spreads to the units next door"]).map((t) => el("li", {}, t)))),
-    el("div", { className: "now" }, el("h3", {}, seconds ? `After ${Math.round(seconds)} seconds` : "After"), el("ul", {}, [
-      heat ? `The rule: ${r.rule.required}` : r.rule.required, `${ok} quotes checked against the source`, "A dated letter, ready to send", heat ? "24 and 72 hour rights, ready to start" : "Both deadlines, on the calendar"].map((t) => el("li", {}, t))))),
-    heat && r.verdict === "violation" && r.rule.clock.length ? calculator(r) : null);
-}
-
-// If the heat stays out and the tenant has to stay elsewhere, RLTO 5-12-110(f)(3):
-// no rent is owed for those days, and the cost of the other place can be recovered up to the same amount.
-function calculator(r) {
-  const given = parseFloat($("rent").value.replace(/[$,\s]/g, ""));
-  const rent = el("input", { id: "calcrent", inputMode: "decimal", value: given > 0 ? String(given) : "1644" });
-  const days = el("input", { id: "calcdays", type: "range", min: 1, max: 30, value: 10 });
-  const dayText = el("span"), total = el("div", { className: "total" }), owed = el("b"), recover = el("b");
-  function paint() {
-    const monthly = Math.max(0, parseFloat(rent.value.replace(/[$,\s]/g, "")) || 0);
-    const one = Math.round((monthly / 30) * days.value);
-    dayText.textContent = days.value === "1" ? "1 day" : `${days.value} days`;
-    total.textContent = "Up to " + money(one * 2);
-    owed.textContent = money(one);
-    recover.textContent = money(one);
+  if (r.letter) {
+    const letter = el("textarea", { id: "letter", value: r.letter, spellcheck: false, "aria-label": "Letter to your landlord" });
+    const copyLetter = el("button", { type: "button", onclick: () => copy(copyLetter, letter.value) }, "Copy letter");
+    const print = el("button", { type: "button", className: "ghost", onclick: () => { $("printable").textContent = letter.value; window.print(); } }, "Print");
+    const mail = el("button", { type: "button", className: "ghost", onclick: () => { location.href = `mailto:?subject=${encodeURIComponent("Written notice about my apartment")}&body=${encodeURIComponent(letter.value)}`; } }, "Open in email");
+    const clockList = el("ul", { className: "clock" });
+    const cal = el("button", { type: "button", className: "ghost", onclick: () => calendar(clock.rows) }, "Add to calendar");
+    steps.push({ label: "Send the letter", title: "Send your landlord the letter", doneLabel: "I sent it",
+      onDone: () => clock.start(), onUndo: () => clock.clear(),
+      refresh() {
+        clockList.replaceChildren(...clock.rows.map((x) => el("li", {}, el("strong", {}, x.c.label), el("p", { className: "due" }, x.at ? `From ${when(x.at)}` : x.c.after), el("p", { className: "note" }, `${x.c.right} ${x.c.law}`))));
+        cal.hidden = !clock.rows.some((x) => x.at);
+      },
+      node: [
+        el("p", {}, "Fill in the [brackets], then send it yourself. Nothing is sent for you."),
+        letter, el("div", { className: "row" }, copyLetter, print, mail),
+        f ? el("p", { className: "note" }, f.deliver_notice) : null,
+        clock.rows.length ? el("div", { className: "starts" }, el("h3", {}, "What sending it starts"), clockList, cal) : null,
+      ].filter(Boolean) });
   }
-  rent.oninput = days.oninput = paint;
-  paint();
-  const city = r.rule.money.find((m) => m.paid_to === "city");
-  return el("div", {}, el("h3", { style: "margin-top:44px" }, "If you have to stay somewhere else"),
-    el("div", { className: "calc" }, el("label", {}, "Monthly rent", rent), el("label", {}, "Days without heat, after written notice: ", dayText, days)),
-    total, el("div", { className: "money", style: "margin-top:12px" },
-      el("div", {}, owed, el("strong", {}, "Rent you don't owe"), el("p", { className: "note" }, "For the days you're out. RLTO 5-12-110(f)(3).")),
-      el("div", {}, recover, el("strong", {}, "Cost of the other place, at most"), el("p", { className: "note" }, "What you really paid, up to your rent for those days. Keep receipts.")),
-      city ? el("div", { className: "city" }, el("b", {}, money(city.amount) + "+"), el("strong", {}, "City fine, per day"), el("p", { className: "note" }, "Paid to the city, not to you.")) : null),
-    el("p", { className: "note", style: "margin-top:16px" }, (given > 0 ? "" : "$1,644 is Chicago's median rent. Enter yours. ") + "An example of what you could claim, not a promise. Without written notice, none of it starts."));
+
+  if (f || r.script_311) {
+    const answers = (f ? f.form_311.map((x) => `${x.label}: ${x.value}`).join("\n") + "\n\n" : "") + r.script_311;
+    const copy311 = el("button", { type: "button", onclick: () => copy(copy311, answers) }, "Copy 311 answers");
+    steps.push({ label: "File with 311", title: "Report it to the city", doneLabel: "I filed it",
+      node: [
+        el("dl", {}, f ? f.form_311.map((x) => el("div", {}, el("dt", {}, x.label), el("dd", {}, x.value))) : null,
+          r.script_311 ? el("div", {}, el("dt", {}, "If you call 311, say"), el("dd", {}, r.script_311)) : null),
+        el("div", { className: "row" }, copy311, f ? Object.assign(link(f.url_311, "Open 311"), { className: "btn ghost" }) : null),
+        el("p", { className: "note" }, "Write down the service request number you get."),
+      ] });
+  }
+
+  const lines = r.help.filter((h) => h.phone && h.phone.replace(/\D/g, "") !== "311");
+  if (lines.length) steps.push({ label: "Call for advice", title: "Talk to a tenant hotline", doneLabel: "I called",
+    node: [el("p", {}, "Before you withhold rent or end your lease, talk it through with them."),
+      el("ul", { className: "help" }, lines.map((h) => el("li", {}, el("strong", {}, link(h.url, h.name)),
+        el("a", { className: "tel", href: "tel:" + h.phone.replace(/[^\d]/g, "") }, h.phone), el("p", {}, h.what), h.hours ? el("p", { className: "note" }, h.hours) : null)))] });
+
+  if (!steps.length) r.next_steps.forEach((s, i) => steps.push({ label: `Step ${i + 1}`, title: s, doneLabel: "Done", node: [] }));
+  return steps;
 }
 
-function buildingBand(r) {
-  const b = r.building;
-  if (!b) return null;
-  return band("building", el("h2", {}, b.total ? "Your building's record" : "No violations on record"), el("p", { className: "lead" }, b.total ? b.address : `The city has no violations listed for ${b.address}. That doesn't mean there are no problems.`),
-    b.total ? el("div", { className: "figures" }, [[b.total, "violations on record"], [b.open, "listed as open"], [b.heat_related, "about not enough heat"]].map(([n, t]) => el("div", {}, el("b", {}, String(n)), el("p", {}, t)))) : null,
-    el("ul", { className: "viol" }, b.recent.map((v) => el("li", { className: v.heat_related ? "heat" : "" }, el("small", {}, `${new Date(v.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}, ${v.status.toLowerCase()}${v.heat_related ? ", heat" : ""}`), v.description))),
-    el("p", {}, link(b.url, "City of Chicago building violations")));
+const ISSUE = { heat: "No heat", bed_bugs: "Bed bugs", repairs: "Repairs needed", deposit: "Security deposit", hot_water: "No hot water", rent_increase: "Rent increase", late_fee: "Late fee", foreclosure: "Foreclosure", other: "Your issue" };
+function progress(r) {
+  const clock = deadlines(r);
+  const steps = stepsFor(r, clock);
+  const pill = el("span", { className: "pill" });
+  const detail = el("div", { className: "step" });
+  let at = 0;
+  for (const [i, s] of steps.entries()) {
+    s.done = false;
+    s.dot = el("span", { className: "dot", "aria-hidden": "true" });
+    s.btn = el("button", { type: "button", onclick: () => { at = i; paint(); } }, s.dot, el("span", { className: "label" }, s.label));
+    s.li = el("li", {}, s.btn);
+  }
+  function next() { return steps.findIndex((x, i) => i > at && !x.done) + 1 || steps.findIndex((x) => !x.done) + 1; }
+  function paint() {
+    const n = steps.filter((x) => x.done).length;
+    for (const [i, s] of steps.entries()) {
+      s.li.className = [s.done && "done", i === at && "current"].filter(Boolean).join(" ");
+      s.dot.textContent = s.done ? "✓" : String(i + 1);
+      s.btn.setAttribute("aria-current", i === at ? "step" : "false");
+      s.btn.setAttribute("aria-label", `Step ${i + 1}, ${s.label}${s.done ? ", done" : ""}`);
+    }
+    const [label, tone] = n === 0 ? ["Not started", "waiting"] : n < steps.length ? [`${n} of ${steps.length} done`, "progress"] : ["All done", "resolved"];
+    pill.textContent = label;
+    pill.className = "pill " + tone;
+    $("pcount").textContent = `${n}/${steps.length}`;
+
+    const s = steps[at];
+    s.refresh?.();
+    const go = next();
+    const actions = s.done
+      ? [go ? el("button", { type: "button", onclick: () => { at = go - 1; paint(); } }, `Next: ${steps[go - 1].label}`) : el("p", { className: "finished" }, "✓ All steps done. Keep copies of everything."),
+         el("button", { type: "button", className: "ghost", onclick: () => { s.done = false; s.onUndo?.(); paint(); } }, "Undo")]
+      : [el("button", { type: "button", onclick: () => { s.done = true; s.onDone?.(); paint(); } }, s.doneLabel)];
+    detail.replaceChildren(el("p", { className: "kicker" }, `Step ${at + 1} of ${steps.length}`), el("h2", {}, s.title), ...s.node, el("div", { className: "row act" }, actions));
+  }
+  $("progress").replaceChildren(
+    el("h1", {}, "Progress"),
+    el("div", { className: "card issue" },
+      el("div", { className: "head" }, el("span", {}, ISSUE[r.issue] || "Your issue"), steps.length ? pill : null),
+      el("p", {}, r.headline),
+      ...(steps.length ? [el("ol", { className: "stepper", "aria-label": "Steps to take" }, steps.map((s) => s.li)), detail] : [])));
+  if (steps.length) paint();
 }
 
-function show(r, seconds) {
-  if (state.trace) say(r.headline);
-  const again = el("button", { type: "button", className: "ghost", onclick: reset }, "Check something else");
-  $("report").replaceChildren(...[
-    r.mode === "live" ? null : el("p", { className: "flag" }, r.mode === "saved" ? `Saved run from ${when(new Date(r.generated_at))}. Not live.` : "Sample data, not a real check."),
-    verdictBand(r),
-    r.next_steps.length ? band("", el("h2", {}, "Do this next"), el("ol", { className: "steps" }, r.next_steps.map((s) => el("li", {}, s)))) : null,
-    clockBand(r), fileBand(r), quotesBand(r), impactBand(r, seconds), buildingBand(r),
-    band("help", el("h2", {}, "People who can help"), el("ul", {}, r.help.map((h) => el("li", {}, h.phone ? el("a", { className: "tel", href: "tel:" + h.phone.replace(/[^\d]/g, "") }, h.phone) : null, el("strong", {}, link(h.url, h.name)), el("p", {}, h.what), h.hours ? el("p", { className: "note" }, h.hours) : null))), el("div", { className: "row" }, again)),
-  ].filter(Boolean));
-  $("report").hidden = false;
+// The answer card carries the next actions, so the composer steps aside until "Check something else".
+function composer(open) {
+  $("composer").hidden = $("extras").hidden = !open;
+}
+function show(r) {
+  $("flag").textContent = r.mode === "saved" ? `Saved run from ${when(new Date(r.generated_at))}. Not live.` : "Sample data, not a real check.";
+  $("flag").hidden = r.mode === "live";
+  answer(r);
+  progress(r);
   setBusy(false);
-  $("problem").disabled = $("send").disabled = true;
-  chips([["See the result", () => $("report").scrollIntoView()], ["Check something else", reset]]);
-  $("report").scrollIntoView();
-  $("headline")?.focus({ preventScroll: true });
+  chips([]);
+  composer(false);
+  tab("check");
+  $("answer").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("headline").focus({ preventScroll: true });
 }
 
-// ---------- live city totals ----------
-fetch("/api/impact").then((r) => (r.ok ? r.json() : null)).then((d) => {
-  if (!d) return;
-  $("fines").textContent = money(d.fines_imposed);
-  $("season").textContent = d.season_violations.toLocaleString("en-US");
-  $("seasonb").textContent = d.season_buildings.toLocaleString("en-US");
-  $("seasonstart").textContent = new Date(d.season_start + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  $("impactsrc").replaceChildren("Live from City of Chicago ", link(d.urls[0], "violation"), " and ", link(d.urls[1], "hearing"), ` records, ${when(new Date(d.queried_at))}.`);
-}).catch(() => {});
 examples();
