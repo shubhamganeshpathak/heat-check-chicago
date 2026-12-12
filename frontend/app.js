@@ -184,11 +184,56 @@ function answer(r) {
       el("p", { className: "summary" }, r.summary),
       r.rule ? el("dl", { className: "temps" }, el("div", {}, el("dt", {}, "Your home"), el("dd", {}, r.rule.actual)), el("div", {}, el("dt", {}, "Required"), el("dd", {}, r.rule.required))) : null,
       r.rule?.caveats.length ? el("ul", { className: "caveats" }, r.rule.caveats.map((c) => el("li", {}, c))) : null),
+    ...[sources, payoff(r)].filter(Boolean),
     el("div", { className: "row" },
       el("button", { type: "button", onclick: () => tab("progress") }, "See your steps"),
-      el("button", { type: "button", className: "ghost", onclick: reset }, "Check something else")),
-    sources);
+      el("button", { type: "button", className: "ghost", onclick: reset }, "Check something else")));
   $("answer").hidden = false;
+}
+
+// ---------- the payoff (end of the Check tab) ----------
+// Every amount and right here comes from backend/rules.py (rule.money, rule.clock, rule.required).
+// Nothing is computed in the browser. City fines go to the city, so they sit apart from the tenant's money.
+const money = (n) => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: n % 1 ? 2 : 0 });
+const ownDeadline = (c) => /^this is your deadline/i.test(c.right);   // rules.py's wording for a deadline the tenant must meet
+function payoff(r) {
+  const rule = r.rule;
+  if (!rule || r.verdict === "no_violation") return null;
+  const mine = rule.money.filter((m) => m.paid_to === "tenant");
+  const city = rule.money.filter((m) => m.paid_to === "city");
+  const rights = rule.clock.filter((c) => !ownDeadline(c));
+  if (!mine.length && !rights.length && !city.length) return null;
+
+  const wins = [];
+  for (const m of mine) wins.push(el("li", { className: "win cash" }, el("b", {}, money(m.amount)),
+    el("div", {}, el("strong", {}, m.label), el("p", { className: "note" }, `${m.basis}. ${m.law}`))));
+  if (r.issue === "heat" && rights.length) wins.push(el("li", { className: "win" }, el("b", { "aria-hidden": "true" }, "✓"),
+    el("div", {}, el("strong", {}, `Heat at ${rule.required}`), el("p", { className: "note" }, "What your landlord has to keep your home at."))));
+  for (const c of rights) wins.push(el("li", { className: "win" }, el("b", { "aria-hidden": "true" }, "✓"),
+    el("div", {}, el("strong", {}, `${c.label}: ${c.after.charAt(0).toLowerCase()}${c.after.slice(1)}`), el("p", { className: "note" }, `${c.right} ${c.law}`))));
+
+  // No rent given, so Python had nothing to price. Offer to run the check again with it.
+  let ask = null;
+  if (!mine.length && r.issue === "heat" && rule.clock.length && r.mode === "live") {
+    const rent = el("input", { inputMode: "decimal", placeholder: "1644", "aria-label": "Monthly rent in dollars", value: $("rent").value });
+    const go = el("button", { type: "button", className: "ghost", onclick: () => {
+      const n = parseFloat(rent.value.replace(/[$,\s]/g, ""));
+      if (!(n > 0)) return rent.focus();
+      $("rent").value = String(n);
+      say(`My rent is ${money(n)} a month.`, true);
+      $("answer").hidden = true;
+      check();
+    } }, "Show it in dollars");
+    ask = el("div", { className: "ask" }, el("p", {}, "Add your monthly rent to see what this is worth in dollars."), el("div", { className: "row" }, rent, go));
+  }
+
+  return el("section", { className: "card payoff", "aria-labelledby": "payoff-h" },
+    el("p", { className: "kicker" }, "When you finish your steps"),
+    el("h2", { id: "payoff-h" }, mine.length ? "What it's worth to you" : "What you get"),
+    el("ul", { className: "wins" }, wins),
+    ask,
+    city.map((m) => el("div", { className: "city" }, el("b", {}, money(m.amount)), el("div", {}, el("strong", {}, m.label), el("p", { className: "note" }, `${m.basis}. Paid to the city, not to you. ${m.law}`)))),
+    el("p", { className: "note fine" }, "What the law allows, not a promise. Your rights and any money start only after your landlord gets written notice."));
 }
 
 // ---------- the steps (Progress tab) ----------
