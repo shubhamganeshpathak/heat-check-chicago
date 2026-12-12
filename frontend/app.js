@@ -59,6 +59,8 @@ function examples() {
 function reset() {
   Object.assign(state, { problem: "", answers: [], queue: [], trace: null, waiting: {}, details: null });
   hideDetails();
+  $("tag").style.display = "";
+  $("tagtemp").textContent = "62°";
   $("log").replaceChildren();
   $("report").hidden = true;
   $("report").replaceChildren();
@@ -102,7 +104,7 @@ $("problem").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.sh
 // ---------- who the forms are from and to ----------
 const DETAILS = ["tenant_name", "tenant_phone", "tenant_email", "landlord_name", "landlord_email", "landlord_address"];
 function showDetails() {
-  chips([["Skip, leave blanks", () => finishDetails(false)]]);
+  chips([]);
   $("details").hidden = false;
   $("composer").hidden = true;
   document.querySelector(".chat").classList.add("filling");
@@ -125,6 +127,7 @@ function finishDetails(given) {
   askNext();
 }
 $("details").addEventListener("submit", (e) => { e.preventDefault(); finishDetails(true); });
+$("skip").onclick = () => finishDetails(false);
 $("sample").onclick = () => {
   const example = { tenant_name: "Sam Rivera", tenant_phone: "312-555-0142", tenant_email: "sam@example.com", address: "1234 W Sample St, Apt 2", rent: "1644",
     landlord_name: "Pat Morgan", landlord_email: "pat@example.com", landlord_address: "900 W Sample Ave, Chicago, IL 60607" };
@@ -200,6 +203,7 @@ async function copy(button, text) {
 }
 
 function verdictBand(r) {
+  $("tag").style.display = r.issue === "heat" ? "" : "none";
   const temps = r.issue === "heat" && r.rule && [r.rule.actual, r.rule.required].map((t) => t.match(/^([\d.]+)°F\s*(.*)$/));
   let gap = null;
   if (temps && temps.every(Boolean)) {
