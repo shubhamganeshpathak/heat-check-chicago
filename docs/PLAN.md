@@ -1,0 +1,66 @@
+# The plan
+
+**One-liner:** A Chicago renter describes a housing problem. An orchestrator picks the right specialist, pulls the current Chicago ordinance, says whether the landlord is breaking the law, starts the tenant's legal clock, and drafts the letter. Every quote is checked against its source.
+
+**Track:** City Hall Decoded. **Judged on:** local impact (breaks ties), it works, real Claude + Tavily, demo clarity.
+
+## How it works
+
+```mermaid
+flowchart TD
+    U["Tenant: 62°F at 9pm, no heat"] --> O["Root orchestrator (Claude)<br/>picks the issue, extracts facts"]
+    O --> E["Evidence (Tavily Search + Extract)<br/>current ordinance text"]
+    O --> H["Help finder (Tavily Search)<br/>hotlines, warming centers"]
+    O --> B["Building record<br/>City of Chicago violations data"]
+    E --> R["Rules (Python)<br/>threshold and deadlines"]
+    R --> S["Specialist (Claude)<br/>verdict, letter, 311 script"]
+    B --> S
+    S --> C["Citation check (Python)<br/>is the quote really on the page?"]
+    C --> V["Verdict card, clock, letter"]
+    H --> V
+```
+
+One orchestrator, one pipeline, and a specialist per issue. A specialist is a small config (queries, rule function, prompt notes), not a separate system. That is what makes the second issue take minutes.
+
+## What we build, in order
+
+| Priority | Item | Done when |
+|---|---|---|
+| 1 | **Heat**, end to end, live | 62°F at 9pm gives a verdict, clock, letter, and verified quotes |
+| 2 | **Building record** by address | Real violations appear in the report |
+| 3 | **Saved run** fallback | One click shows the last good real run, labelled as saved |
+| 4 | **Bed bugs** | Proves the orchestrator routes: same box, different specialist |
+| 5 | Two-pipe buildings | September/October and May/June 64°F rule handled |
+| 6 | Repairs, deposit | Only if 1 to 4 are solid at 2:00pm |
+| Menu only | Rent increase, late fee, foreclosure | Shown as "coming next", not clickable |
+
+Heat + bed bugs is the demo. If time runs short, cut from the bottom.
+
+## Why this can win
+
+- **Only in Chicago.** The city's own data has an exact violation for this, "HEAT UNIT ADEQUATELY". Since heat season began on September 15, 2026 the city has recorded **69 of them at 61 addresses** (queried Dec 12, 2026, dataset `22u3-xenr`, code `CN132016`). Enter your address and see your own building.
+- **Citations that are actually checked.** Most teams show links. We match each quote to the fetched page.
+- **The model can't get the math wrong.** Thresholds and deadlines are Python.
+- **It handles conflicting sources.** The city's page calls the heat rule section 14X-8-803. A September 2026 Chicago Bar Association article cites 14X-8-802. We say so instead of picking silently.
+
+Cheap extras once everything works: letter in Spanish, Polish or Chinese (`language` is already in the contract); calendar file for the 24 and 72 hour marks.
+
+## Clock
+
+| Time | Everyone | Gate |
+|---|---|---|
+| 1:00 | Clone, `uv sync`, mock app running, keys in `.env` | Mock report shows on all three laptops |
+| 1:10 | **B runs the Tavily smoke test** (see risk 1) | We know which source domains work |
+| 1:35 | **Checkpoint 1.** Merge to `main` | A: both Claude calls work on sample sources. B: heat sources and rule work. C: full UI on mock |
+| 1:50 | **Checkpoint 2.** `APP_MODE=live` | Heat runs end to end. **Save the first good run** to `fixtures/saved_run.json` |
+| 2:10 | **Feature freeze** | Bed bugs works or is cut |
+| 2:15 | Record the video | 2 minutes or less |
+| 2:35 | README final, repo public | Link opens in a private browser window |
+| 2:45 | **Submit** | Hard deadline 3:00 |
+
+## Risks
+
+1. **Government sites block bots.** While preparing this, direct fetches of chicago.gov PDFs, some chicago.gov pages and codelibrary.amlegal.com returned 403. The heat ordinance page and the city data API loaded fine. Tavily may do better. Test first, and fall back to the text Tavily Search returns, or to tenants-rights.org and illinoislegalaid.org.
+2. **Credits missing.** One working key per service is enough for the whole team. Share it privately, not in the repo.
+3. **Slow run on stage.** The live trace covers the wait. If it passes 45 seconds, press the saved-run button and say that it is a saved run.
+4. **Wrong law on screen.** Only `docs/LAW_FACTS.md` numbers marked confirmed go in `rules.py`.

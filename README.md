@@ -1,0 +1,27 @@
+# Heat Check Chicago
+
+Your apartment is 62°F at 9pm. Is your landlord breaking the law?
+
+Describe a housing problem. Heat Check finds the current Chicago rule, tells you where you stand, starts your legal clock, and drafts the letter. Each quote is checked against the page it came from.
+
+Built with Claude and Tavily at the Claude Community x Tavily Build Day, Chicago, December 12, 2026.
+
+> **Status:** in progress. The app currently serves sample data (`APP_MODE=mock`) while the live pipeline is built.
+
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/) and Python 3.11+.
+
+```bash
+uv sync
+cp .env.example .env
+uv run uvicorn backend.app:app --reload --port 8000
+```
+
+Open http://localhost:8000. Mock mode needs no keys. For live mode, add both keys to `.env` and set `APP_MODE=live`.
+
+## Building it
+
+Start with [docs/PLAN.md](docs/PLAN.md), then your guide: [A: Orchestrator](docs/PERSON_A_ORCHESTRATOR.md), [B: Evidence](docs/PERSON_B_EVIDENCE.md), [C: Experience](docs/PERSON_C_EXPERIENCE.md). Legal facts and sources: [docs/LAW_FACTS.md](docs/LAW_FACTS.md).
+
+Information and drafts, not legal advice. The `tavily-sdk` skill in `.claude/skills/` comes from the [Tavily hackathon starter](https://github.com/lakshyaag-tavily/tavily-hackathon-starter) (MIT).
