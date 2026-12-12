@@ -193,6 +193,7 @@ class Report(BaseModel):
     building: BuildingRecord | None = None
     disclaimer: str = "Information and a draft, not legal advice."
     generated_at: str
+    sources_read_at: str | None = None  # set only when Tavily was down and earlier copies were used
 
 
 class Question(BaseModel):

@@ -23,7 +23,7 @@ const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, "")
       ["rect", { x: x - 5, y: y - 5, width: w + 10, height: h + 10, fill: "#e8ddd0" }],
       ["rect", { x, y, width: w, height: h, fill: warm ? "url(#warm)" : "url(#cold)" }],
       ["path", { d: `M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}`, stroke: "#e8ddd0", "stroke-width": 5 }],
-      ...(warm ? [] : [["path", { d: `M${x} ${y + h}v-30l16 12 10-8 8 26zM${x + w} ${y}v26l-14-9-8 5-6-22z`, fill: "#d8eefa" }]]),
+      ...(warm ? [] : [["path", { d: `M${x} ${y + h}v-34q4 24 26 25t30 9zM${x + w / 2 + 2} ${y + h}q22-4 30-12t18-20v32z`, fill: "#d8eefa" }]]),
     ]) {
       const node = document.createElementNS(ns, tag);
       for (const [k, v] of Object.entries(at)) node.setAttribute(k, v);
@@ -233,7 +233,7 @@ function fileBand(r) {
 
 function quotesBand(r) {
   if (!r.citations.length) return null;
-  return band("", el("h2", {}, "Where this comes from"), el("p", { className: "lead" }, r.mode === "live" ? "Tavily read these pages just now. Each quote was checked word for word against the page." : "Each quote was checked word for word against the page."),
+  return band("", el("h2", {}, "Where this comes from"), el("p", { className: "lead" }, r.sources_read_at ? `Tavily didn't answer, so these are the pages it read ${when(new Date(r.sources_read_at))}. Each quote was checked word for word against that copy.` : r.mode === "live" ? "Tavily read these pages just now. Each quote was checked word for word against the page." : "Each quote was checked word for word against the page."),
     el("div", { className: "quotes" }, r.citations.map((c) => el("div", {}, el("p", { className: "claim" }, c.claim), el("blockquote", {}, `“${c.quote}”`),
       el("small", { className: c.verified ? "ok" : "bad" }, c.verified ? "✓ Quote found in source" : "✗ Quote not matched, check the source"),
       el("small", {}, link(c.url, c.title), { official: ", official source", nonprofit: ", tenant nonprofit", other: "" }[c.tier])))));
@@ -247,10 +247,34 @@ function impactBand(r, seconds) {
     el("div", { className: "was" }, el("h3", {}, "Before"), el("ul", {}, (heat ? ["Cold, and not sure it's illegal", "Maybe a 311 call", "No written notice, so no clock", "Full rent paid"] : ["Not sure who pays", "A phone call, nothing in writing", "The landlord's 10 days never start", "It spreads to the units next door"]).map((t) => el("li", {}, t)))),
     el("div", { className: "now" }, el("h3", {}, seconds ? `After ${Math.round(seconds)} seconds` : "After"), el("ul", {}, [
       heat ? `The rule: ${r.rule.required}` : r.rule.required, `${ok} quotes checked against the source`, "A dated letter, ready to send", heat ? "24 and 72 hour rights, ready to start" : "Both deadlines, on the calendar"].map((t) => el("li", {}, t))))),
-    r.rule.money.length ? el("div", {}, el("h3", { style: "margin-top:38px" }, "What the law puts on the table"),
-      el("div", { className: "money" }, r.rule.money.map((m) => el("div", { className: m.paid_to }, el("b", {}, money(m.amount)), el("strong", {}, m.label), el("p", { className: "note" }, `${m.basis}. ${m.law}. ${m.paid_to === "city" ? "Paid to the city, not to you." : ""}`)))),
-      r.rule.money.some((m) => m.paid_to === "tenant") ? el("p", { className: "note", style: "margin-top:16px" }, "These are amounts you could claim after written notice while the heat is out. Talk to the tenant hotline before you hold back rent.")
-        : el("p", { className: "note", style: "margin-top:16px" }, "Add your monthly rent in the chat to see what you could claim.")) : null);
+    heat && r.verdict === "violation" && r.rule.clock.length ? calculator(r) : null);
+}
+
+// If the heat stays out and the tenant has to stay elsewhere, RLTO 5-12-110(f)(3):
+// no rent is owed for those days, and the cost of the other place can be recovered up to the same amount.
+function calculator(r) {
+  const given = parseFloat($("rent").value.replace(/[$,\s]/g, ""));
+  const rent = el("input", { id: "calcrent", inputMode: "decimal", value: given > 0 ? String(given) : "1644" });
+  const days = el("input", { id: "calcdays", type: "range", min: 1, max: 30, value: 10 });
+  const dayText = el("span"), total = el("div", { className: "total" }), owed = el("b"), recover = el("b");
+  function paint() {
+    const monthly = Math.max(0, parseFloat(rent.value.replace(/[$,\s]/g, "")) || 0);
+    const one = Math.round((monthly / 30) * days.value);
+    dayText.textContent = days.value === "1" ? "1 day" : `${days.value} days`;
+    total.textContent = "Up to " + money(one * 2);
+    owed.textContent = money(one);
+    recover.textContent = money(one);
+  }
+  rent.oninput = days.oninput = paint;
+  paint();
+  const city = r.rule.money.find((m) => m.paid_to === "city");
+  return el("div", {}, el("h3", { style: "margin-top:44px" }, "If you have to stay somewhere else"),
+    el("div", { className: "calc" }, el("label", {}, "Monthly rent", rent), el("label", {}, "Nights without heat, after written notice: ", dayText, days)),
+    total, el("div", { className: "money", style: "margin-top:12px" },
+      el("div", {}, owed, el("strong", {}, "Rent you don't owe"), el("p", { className: "note" }, "For the days you're out. RLTO 5-12-110(f)(3).")),
+      el("div", {}, recover, el("strong", {}, "Cost of the other place, at most"), el("p", { className: "note" }, "What you really paid, up to your rent for those days. Keep receipts.")),
+      city ? el("div", { className: "city" }, el("b", {}, money(city.amount) + "+"), el("strong", {}, "City fine, per day"), el("p", { className: "note" }, "Paid to the city, not to you.")) : null),
+    el("p", { className: "note", style: "margin-top:16px" }, (given > 0 ? "" : "$1,644 is Chicago's median rent. Enter yours. ") + "An example of what you could claim, not a promise. Without written notice, none of it starts."));
 }
 
 function buildingBand(r) {

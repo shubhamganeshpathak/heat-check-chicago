@@ -33,10 +33,14 @@ def parse_time(value: str | None) -> time | None:
 
 
 def parse_datetime(value: str | None) -> datetime | None:
+    """When notice was given. If only the day is known, assume the end of that day:
+    telling a tenant their 24 hours are up too early could cost them their home."""
     try:
         moment = datetime.fromisoformat(value) if value else None
     except ValueError:
         return None
+    if moment and (len(value) == 10 or moment.time() == time(0)):
+        moment = moment.replace(hour=23, minute=59)
     if moment and moment.tzinfo is None:
         moment = moment.replace(tzinfo=CHICAGO)
     return moment

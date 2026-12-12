@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 import re
+from datetime import datetime, timezone
 from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlparse
 
 from tavily import AsyncTavilyClient
 
 from .models import Citation, DraftCitation, HelpResource, IssueId, RoutePlan, Source
 
+log = logging.getLogger("heatcheck")
+CACHE = Path(__file__).resolve().parent.parent / ".cache"
 MAX_CHARS = 9000
 OFFICIAL = ("chicago.gov", "codelibrary.amlegal.com")
 NONPROFIT = ("tenants-rights.org", "illinoislegalaid.org", "lcbh.org", "rentervention.com")
@@ -55,7 +61,7 @@ def tier(url: str) -> str:
 
 def clean_title(title: str) -> str:
     title = re.sub(r"^City of Chicago :: ", "", title).split(" | ")[0]
-    return re.sub(r"\s+[–-]\s+Metropolitan Tenants Organization(_\d+)?$", "", title).strip()[:100]
+    return re.sub(r"\s+[–-]\s+Metropolitan Tenants Organization(_\d+)?$", "", title).strip(" .")[:100]
 
 
 def focus(text: str, keywords: list[str], limit: int = MAX_CHARS) -> str:
@@ -82,25 +88,45 @@ def queries_for(issue: IssueId) -> list[str]:
     return PLANS[issue]["queries"]
 
 
-async def gather_sources(plan: RoutePlan) -> list[Source]:
-    """Search live, then read the best pages in full. Official pages are always re-read, never cached."""
+async def gather_sources(plan: RoutePlan) -> tuple[list[Source], str | None]:
+    """Live sources. If Tavily is down, the last copies we read, plus when we read them."""
+    saved = CACHE / f"sources_{plan.issue}.json"
+    try:
+        sources = await _live_sources(plan)
+    except Exception:
+        if not saved.exists():
+            raise
+        log.exception("Tavily failed, using saved copies")
+        data = json.loads(saved.read_text())
+        return [Source(**s) for s in data["sources"]], data["read_at"]
+    if any(s.url in PLANS[plan.issue]["pages"] for s in sources):
+        CACHE.mkdir(exist_ok=True)
+        saved.write_text(json.dumps({"read_at": datetime.now(timezone.utc).isoformat(), "sources": [s.model_dump() for s in sources]}))
+    return sources, None
+
+
+async def _live_sources(plan: RoutePlan) -> list[Source]:
+    """Search, then read the best pages in full. Official pages are always re-read."""
     cfg, tavily = PLANS[plan.issue], _client()
     searches = await asyncio.gather(
-        *(tavily.search(query=q, search_depth="advanced", max_results=5, include_domains=[*OFFICIAL, *NONPROFIT], timeout=20)
+        *(tavily.search(query=q, search_depth="advanced", max_results=5, include_domains=[*OFFICIAL, *NONPROFIT], timeout=12)
           for q in cfg["queries"]),
         return_exceptions=True,
     )
     hits: dict[str, dict] = {}
     for found in searches:
-        if not isinstance(found, BaseException):
+        if isinstance(found, BaseException):
+            log.warning("Tavily search failed: %s: %s", type(found).__name__, str(found)[:200])
+        else:
             for r in found["results"]:
                 if r["url"] not in hits or r["score"] > hits[r["url"]]["score"]:
                     hits[r["url"]] = r
     ranked = sorted((u for u in hits if u.split("?")[0] not in cfg["pages"]), key=lambda u: -hits[u]["score"])
     urls = cfg["pages"] + ranked[:3]
     try:
-        pages = {r["url"]: r for r in (await tavily.extract(urls=urls, timeout=20))["results"]}
-    except Exception:
+        pages = {r["url"]: r for r in (await tavily.extract(urls=urls, timeout=15))["results"]}
+    except Exception as exc:
+        log.warning("Tavily extract failed: %s: %s", type(exc).__name__, str(exc)[:200])
         pages = {}   # fall back to the passages Search already returned
 
     sources = []

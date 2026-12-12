@@ -91,3 +91,9 @@ def test_focus_marks_gaps():
 ])
 def test_address(raw, parsed):
     assert parse_address(raw) == parsed
+
+
+@pytest.mark.parametrize("sent", ["2026-12-11", "2026-12-11T00:00:00"])
+def test_unknown_notice_time_never_starts_the_clock_early(sent):
+    r = heat(indoor_temp_f=62, local_time="21:00", heating="shared", notice_sent_at=sent)
+    assert r.clock[0].due_at.isoformat() == "2026-12-12T23:59:00-06:00"

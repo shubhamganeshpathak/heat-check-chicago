@@ -29,7 +29,7 @@ async def _optional(coro, default):
 async def _not_covered(plan: RoutePlan, now: datetime) -> Report:
     return Report(
         mode="live", issue=plan.issue, verdict="unclear",
-        headline=f"{ISSUE_NAMES[plan.issue]} isn't covered yet.",
+        headline="We can't check that one yet." if plan.issue == "other" else f"{ISSUE_NAMES[plan.issue]} isn't covered yet.",
         summary="Heat Check handles heat and bed bugs today. We'd rather send you to someone who knows than guess at the law.",
         citations=[], letter="", script_311="", missing=[], help=evidence.HOTLINES,
         next_steps=["Call the tenant hotline below.", "Write down dates and keep every message with your landlord."], generated_at=now.isoformat())
@@ -51,12 +51,12 @@ async def run(req: CheckRequest) -> AsyncIterator[Step | Questions | Report]:
         return
 
     yield Step(agent="evidence", status="start", message="Tavily is searching for the current Chicago rules", detail=evidence.queries_for(plan.issue))
-    sources, (help_list, help_err), (building, building_err) = await asyncio.gather(
+    (sources, read_at), (help_list, help_err), (building, building_err) = await asyncio.gather(
         evidence.gather_sources(plan),
         _optional(evidence.find_help(plan, req.zip), evidence.HOTLINES),
         _optional(city_data.building_record(req.address), None),
     )
-    yield Step(agent="evidence", status="done", message=f"Tavily read {len(sources)} pages", detail=[s.url for s in sources])
+    yield Step(agent="evidence", status="done", message=f"Tavily isn't answering. Using {len(sources)} pages it read earlier" if read_at else f"Tavily read {len(sources)} pages", detail=[s.url for s in sources])
     if not help_err:
         yield Step(agent="help", status="done", message=f"Found {len(help_list)} places to get help")
     if req.address:
@@ -81,4 +81,5 @@ async def run(req: CheckRequest) -> AsyncIterator[Step | Questions | Report]:
         headline=draft.headline, summary=draft.summary, rule=rule, citations=citations,
         letter=draft.letter, script_311=draft.script_311, next_steps=draft.next_steps, missing=[],
         filing=rules.filing(plan, rule, req.address), help=help_list, building=building, generated_at=now.isoformat(),
+        sources_read_at=read_at,
     )
