@@ -30,7 +30,7 @@ It really happens: in *Republic Ontario LLC v. Organ*, the tenants were awarded 
 
 ## After: what we can honestly show
 
-| | Before | After, with Heat Check |
+| | Before | After, with Handled |
 |---|---|---|
 | Is it illegal? | "I think so?" | 62°F vs 68°F, with the quote and its source |
 | Written notice | None, so no clock | Dated letter ready |

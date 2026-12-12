@@ -23,7 +23,7 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 from .models import FileRequest
 
 Kind = Literal["notice", "complaint", "packet"]
-FILENAMES = {"notice": "notice-to-landlord.pdf", "complaint": "city-complaint.pdf", "packet": "heat-check-forms.pdf"}
+FILENAMES = {"notice": "notice-to-landlord.pdf", "complaint": "city-complaint.pdf", "packet": "handled-forms.pdf"}
 INK, LINE, SOFT = colors.HexColor("#14222b"), colors.HexColor("#9fb4bf"), colors.HexColor("#48606d")
 
 
@@ -101,11 +101,11 @@ def pdf(kind: Kind, req: FileRequest) -> bytes:
     def footer(canvas, doc):
         canvas.setFont("Body", 8)
         canvas.setFillColor(SOFT)
-        canvas.drawString(0.9 * inch, 0.55 * inch, f"Prepared with Heat Check Chicago. Information and a draft, not legal advice. Page {doc.page}")
+        canvas.drawString(0.9 * inch, 0.55 * inch, f"Prepared with Handled. Information and a draft, not legal advice. Page {doc.page}")
 
     out = BytesIO()
     SimpleDocTemplate(out, pagesize=LETTER, leftMargin=0.9 * inch, rightMargin=0.9 * inch, topMargin=0.85 * inch, bottomMargin=0.9 * inch,
-                      title="Heat Check Chicago forms", author="").build(story, onFirstPage=footer, onLaterPages=footer)
+                      title="Handled forms", author="").build(story, onFirstPage=footer, onLaterPages=footer)
     return out.getvalue()
 
 

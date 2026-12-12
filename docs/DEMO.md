@@ -36,4 +36,4 @@ Before going on: live check run once, saved run loaded in a second tab, phone ho
 - [ ] Tavily skills: list only what the code really uses. Expected: Search, and List for the help finder. Add Research only if it was built
 - [ ] Description, edited to match what works:
 
-> Heat Check Chicago tells renters whether their landlord is breaking Chicago housing law. An orchestrator built on Claude routes the problem to a specialist, Tavily pulls the current ordinance, and the app returns a verdict, the tenant's legal deadlines, and a letter ready to send. Every quote is checked against its source, and the building's own city violation history is included.
+> Handled tells renters whether their landlord is breaking Chicago housing law. An orchestrator built on Claude routes the problem to a specialist, Tavily pulls the current ordinance, and the app returns a verdict, the tenant's legal deadlines, and a letter ready to send. Every quote is checked against its source, and the building's own city violation history is included.

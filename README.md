@@ -1,8 +1,8 @@
-# Heat Check Chicago
+# Handled
 
 Your apartment is 62°F at 9pm. Is your landlord breaking the law?
 
-Describe a housing problem. Heat Check finds the current Chicago rule, tells you where you stand, starts your legal clock, then fills in the notice and the city complaint and writes the emails to send them with. Each quote is checked against the page it came from.
+Describe a housing problem. Handled finds the current Chicago rule, tells you where you stand, starts your legal clock, then fills in the notice and the city complaint and writes the emails to send them with. Each quote is checked against the page it came from.
 
 Built with Claude and Tavily at the Claude Community x Tavily Build Day, Chicago, December 12, 2026.
 

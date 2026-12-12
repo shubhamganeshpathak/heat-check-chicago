@@ -30,7 +30,7 @@ async def _not_covered(plan: RoutePlan, now: datetime) -> Report:
     return Report(
         mode="live", issue=plan.issue, verdict="unclear",
         headline="We can't check that one yet." if plan.issue == "other" else f"{ISSUE_NAMES[plan.issue]} isn't covered yet.",
-        summary="Heat Check handles heat and bed bugs today. We'd rather send you to someone who knows than guess at the law.",
+        summary="Handled handles heat and bed bugs today. We'd rather send you to someone who knows than guess at the law.",
         citations=[], letter="", script_311="", missing=[], help=evidence.HOTLINES,
         next_steps=["Call the tenant hotline below.", "Write down dates and keep every message with your landlord."], generated_at=now.isoformat())
 

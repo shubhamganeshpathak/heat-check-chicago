@@ -36,7 +36,7 @@ used = 0
 slots = asyncio.Semaphore(6)
 impact_cache: tuple[float, Impact] | None = None
 
-app = FastAPI(title="Heat Check Chicago")
+app = FastAPI(title="Handled")
 
 
 async def _mock():

@@ -1,4 +1,4 @@
-# Heat Check Chicago: instructions for Claude Code
+# Handled: instructions for Claude Code
 
 Build Day project. Three people, each running their own Claude, all in this repo. **Submission is due 3:00pm CT on Sat Dec 12, 2026.** Prefer the small thing that works over the complete thing that doesn't.
 

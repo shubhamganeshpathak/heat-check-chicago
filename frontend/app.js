@@ -316,7 +316,7 @@ async function download(button, path, body, name) {
   button.disabled = false;
 }
 
-const NAMES = { notice: "notice-to-landlord.pdf", complaint: "city-complaint.pdf", packet: "heat-check-forms.pdf" };
+const NAMES = { notice: "notice-to-landlord.pdf", complaint: "city-complaint.pdf", packet: "handled-forms.pdf" };
 // One notice box per report. Every PDF uses its current text, so edits carry through.
 let box = { report: null, node: null };
 function letterBox(r) {
@@ -390,9 +390,9 @@ function deadlines(r) {
 function calendar(rows) {
   const stamp = (d) => d.toISOString().replace(/[-:]|\.\d+/g, "");
   const text = (s) => s.replace(/([\;,])/g, "\\$1");
-  const events = rows.filter((x) => x.at).map((x, i) => ["BEGIN:VEVENT", `UID:${Date.now()}-${i}@heatcheck`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(x.at)}`, `DTEND:${stamp(new Date(+x.at + 18e5))}`, `SUMMARY:${text(x.c.label)}`, `DESCRIPTION:${text(x.c.right)}`, "END:VEVENT"].join("\r\n"));
-  const url = URL.createObjectURL(new Blob([["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Heat Check Chicago//EN", ...events, "END:VCALENDAR"].join("\r\n")], { type: "text/calendar" }));
-  el("a", { href: url, download: "heat-check-deadlines.ics" }).click();
+  const events = rows.filter((x) => x.at).map((x, i) => ["BEGIN:VEVENT", `UID:${Date.now()}-${i}@handled`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(x.at)}`, `DTEND:${stamp(new Date(+x.at + 18e5))}`, `SUMMARY:${text(x.c.label)}`, `DESCRIPTION:${text(x.c.right)}`, "END:VEVENT"].join("\r\n"));
+  const url = URL.createObjectURL(new Blob([["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Handled//EN", ...events, "END:VCALENDAR"].join("\r\n")], { type: "text/calendar" }));
+  el("a", { href: url, download: "handled-deadlines.ics" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
