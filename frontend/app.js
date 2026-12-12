@@ -93,6 +93,7 @@ function reset() {
   $("answer").replaceChildren();
   $("flag").hidden = true;
   $("pcount").textContent = "";
+  forget();
   $("progress").replaceChildren(el("h1", {}, "Progress"), el("p", { className: "sub" }, "Check a problem first. The steps to take will show up here."));
   $("problem").placeholder = PLACEHOLDER;
   sendLabel("Check");
@@ -383,8 +384,7 @@ function deadlines(r) {
   });
   return {
     rows,
-    start() {
-      const now = Date.now();
+    start(now = Date.now()) {
       for (const x of rows) if (x.fromNotice && x.span && !x.at) x.at = new Date(now + x.span[1] * (x.span[2].toLowerCase() === "hour" ? 36e5 : 864e5));
     },
     clear() { for (const x of rows) if (!x.c.due_at) x.at = null; },
@@ -460,25 +460,34 @@ function stepsFor(r, clock) {
 
 const ISSUE = { heat: "No heat", bed_bugs: "Bed bugs", repairs: "Repairs needed", deposit: "Security deposit", hot_water: "No hot water", rent_increase: "Rent increase", late_fee: "Late fee", foreclosure: "Foreclosure", other: "Your issue" };
 let openStep = () => {};   // jump to a step by its label
-function progress(r) {
+// Progress lives in this browser tab only, so a refresh or a trip to the mail app doesn't lose it. Closing the tab clears it.
+const SAVE = "handled-progress";
+function remember(data) { try { sessionStorage.setItem(SAVE, JSON.stringify(data)); } catch { /* private mode: carry on without it */ } }
+function forget() { try { sessionStorage.removeItem(SAVE); } catch { /* nothing saved */ } }
+function recall() { try { return JSON.parse(sessionStorage.getItem(SAVE)); } catch { return null; } }
+
+function progress(r, saved) {
   const clock = deadlines(r);
   const steps = stepsFor(r, clock);
   const pill = el("span", { className: "pill" });
   const detail = el("div", { className: "step" });
-  let at = 0;
+  let at = Math.min(saved?.at ?? 0, Math.max(steps.length - 1, 0));
+  let sentAt = saved?.sentAt ?? null;   // when they pressed "I sent it"
   for (const [i, s] of steps.entries()) {
-    s.done = s.confirmed = false;   // done = ticked. confirmed = they pressed the button, which is what starts a legal clock
+    s.done = Boolean(saved?.done?.[i]);
     s.dot = el("span", { className: "dot", "aria-hidden": "true" });
     s.btn = el("button", { type: "button", onclick: () => go(i) }, s.dot, el("span", { className: "label" }, s.label));
     s.li = el("li", {}, s.btn);
   }
-  // Moving forward ticks every step before the one you open.
+  if (sentAt) clock.start(sentAt);
+  const save = () => remember({ report: r, at, sentAt, done: steps.map((s) => s.done) });
+  // Moving forward ticks every step before the one you open. Going back keeps the ticks and any edits.
   function go(i) {
     for (const s of steps.slice(0, i)) s.done = true;
     at = i;
     paint();
+    detail.closest(".issue").scrollIntoView({ block: "start", behavior: "instant" });
   }
-  function next() { return steps.findIndex((x, i) => i > at && !x.done) + 1 || steps.findIndex((x) => !x.done) + 1; }
   function paint() {
     const n = steps.filter((x) => x.done).length;
     for (const [i, s] of steps.entries()) {
@@ -494,13 +503,24 @@ function progress(r) {
 
     const s = steps[at];
     s.refresh?.();
-    const to = next();
-    const actions = s.confirmed
-      ? [to ? el("button", { type: "button", onclick: () => go(to - 1) }, `Next: ${steps[to - 1].label}`) : el("p", { className: "finished" }, "✓ All steps done. Keep copies of everything."),
-         el("button", { type: "button", className: "ghost", onclick: () => { s.done = s.confirmed = false; s.onUndo?.(); paint(); } }, "Undo")]
-      : [el("button", { type: "button", onclick: () => { s.done = s.confirmed = true; s.onDone?.(); paint(); } }, s.doneLabel),
-         at + 1 < steps.length ? el("button", { type: "button", className: "ghost", onclick: () => go(at + 1) }, `Next: ${steps[at + 1].label}`) : null].filter(Boolean);
-    detail.replaceChildren(el("p", { className: "kicker" }, `Step ${at + 1} of ${steps.length}`), el("h2", {}, s.title), ...s.node, el("div", { className: "row act" }, actions));
+    const last = at === steps.length - 1;
+    const button = (text, fn, cls) => el("button", { type: "button", className: cls || "", onclick: fn }, text);
+    const forward = last ? "" : `Next: ${steps[at + 1].label}`;
+    const advance = () => { s.done = true; last ? paint() : go(at + 1); };
+    const actions = [at > 0 ? button("← Back", () => go(at - 1), "ghost") : button("← Back to my answer", () => tab("check"), "ghost")];
+    if (s.onDone && !sentAt) {
+      // Only this button starts the legal deadlines. Skipping ticks the step but starts nothing.
+      actions.push(button("I sent it →", () => { sentAt = Date.now(); s.onDone(); advance(); }), last ? null : button("Not yet, skip", advance, "ghost"));
+    } else if (last) {
+      actions.push(s.done ? el("p", { className: "finished" }, "✓ All steps done. Keep copies of everything.") : button("Finish", advance));
+    } else {
+      actions.push(button(forward + " →", advance));
+      if (s.onDone) actions.push(button("I haven't sent it", () => { sentAt = null; s.onUndo?.(); paint(); }, "ghost"));
+    }
+    const running = !s.onDone && sentAt ? clock.rows.filter((x) => x.fromNotice && x.at) : [];
+    const sent = running.length ? el("p", { className: "sent" }, "✓ Notice sent. ", running.map((x) => `${x.c.label}: ${/^within/i.test(x.c.after) ? "by" : "from"} ${when(x.at)}.`).join(" ")) : null;
+    save();
+    detail.replaceChildren(el("p", { className: "kicker" }, `Step ${at + 1} of ${steps.length}`), el("h2", {}, s.title), ...[sent, ...s.node].filter(Boolean), el("div", { className: "row act" }, actions.filter(Boolean)));
     fitAll();
   }
   $("progress").replaceChildren(
@@ -509,6 +529,13 @@ function progress(r) {
       el("div", { className: "head" }, el("span", {}, ISSUE[r.issue] || "Your issue"), steps.length ? pill : null),
       el("p", {}, r.headline),
       ...(steps.length ? [el("ol", { className: "stepper", "aria-label": "Steps to take" }, steps.map((s) => s.li)), detail] : [])));
+  // Keep edits too: the saved report always holds the current text.
+  $("progress").oninput = () => {
+    const value = (id) => $(id)?.value;
+    r.letter = box.report === r ? box.node.value : r.letter;
+    for (const m of r.filing?.emails || []) for (const [key, id] of [["to", "to"], ["subject", "subject"], ["body", "body"]]) m[key] = value(`mail-${m.kind}-${id}`) ?? m[key];
+    save();
+  };
   openStep = (label) => { const i = steps.findIndex((s) => s.label === label); if (i >= 0) go(i); };
   if (steps.length) paint();
 }
@@ -517,18 +544,23 @@ function progress(r) {
 function composer(open) {
   $("composer").hidden = !open;
 }
-function show(r) {
+function show(r, saved) {
   $("flag").textContent = r.mode === "saved" ? `Saved run from ${when(new Date(r.generated_at))}. Not live.` : "Sample data, not a real check.";
   $("flag").hidden = r.mode === "live";
   answer(r);
-  progress(r);
+  progress(r, saved);
   setBusy(false);
   chips([]);
   composer(false);
   $("main").classList.add("started");
   tab("check");
   $("headline").focus({ preventScroll: true });
+  if (saved) return tab("progress");
   setTimeout(() => $("answer").scrollIntoView({ block: "start" }), 80);   // after the chat's own scrolling
 }
 
 examples();
+{
+  const saved = recall();
+  if (saved?.report) { try { show(saved.report, saved); } catch { forget(); reset(); } }
+}
