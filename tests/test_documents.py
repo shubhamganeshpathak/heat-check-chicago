@@ -33,7 +33,8 @@ def test_markup_in_a_letter_stays_text():
 
 
 def test_polish_and_chinese_render():
-    assert "ogrzewania" in text(client.post("/api/files/notice.pdf", json={**BODY, "letter": "Brak ogrzewania, proszę naprawić"}).content)
+    words = "Zażółć gęślą jaźń. Se quedó sin calefacción, ¿mañana?"
+    assert words in text(client.post("/api/files/notice.pdf", json={**BODY, "letter": words}).content)
     assert client.post("/api/files/notice.pdf", json={**BODY, "letter": "书面通知：没有暖气"}).status_code == 200
 
 
