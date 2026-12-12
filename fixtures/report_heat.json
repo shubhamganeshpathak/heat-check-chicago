@@ -108,5 +108,28 @@
     "url": "https://data.cityofchicago.org/Buildings/Building-Violations/22u3-xenr"
   },
   "disclaimer": "Information and a draft, not legal advice.",
-  "generated_at": "2026-12-12T21:00:00-06:00"
+  "generated_at": "2026-12-12T21:00:00-06:00",
+  "filing": {
+    "deliver_notice": "Mail or hand-deliver the letter to the address your landlord gave you for notices, usually in the lease. Keep a copy.",
+    "form_311": [
+      {
+        "label": "Request type",
+        "value": "No heat"
+      },
+      {
+        "label": "Address",
+        "value": "[address, unit]"
+      },
+      {
+        "label": "What is happening",
+        "value": "62°F inside at 9:00pm. The legal minimum is 68°F."
+      }
+    ],
+    "url_311": "https://311.chicago.gov/s/service-request?language=en_US",
+    "evidence": [
+      "Photo of a thermometer in the room, with the time showing",
+      "A dated copy of the letter you sent",
+      "Your 311 service request number"
+    ]
+  }
 }

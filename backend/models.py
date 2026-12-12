@@ -19,11 +19,20 @@ Heating = Literal["shared", "two_pipe", "individual", "unknown"]
 Verdict = Literal["violation", "no_violation", "unclear"]
 
 
+class Answer(BaseModel):
+    """The tenant's reply to one follow-up question. An empty answer means they skipped it."""
+    key: str = Field(max_length=40)
+    question: str = Field(max_length=300)
+    answer: str = Field(max_length=500)
+
+
 class CheckRequest(BaseModel):
     """What the browser POSTs to /api/check. Only `problem` is required."""
     problem: str = Field(min_length=3, max_length=2000)
     address: str | None = None          # sent ONLY to the city data portal, never to Tavily
     zip: str | None = None
+    monthly_rent: float | None = Field(default=None, gt=0, le=100_000)
+    answers: list[Answer] = Field(default=[], max_length=6)   # sent back after a Question event
     language: Literal["en", "es", "pl", "zh"] = "en"   # language of the summary and letter
 
 
@@ -34,7 +43,10 @@ class Facts(BaseModel):
     local_date: str | None = None       # "2026-12-12"
     heating: Heating = "unknown"
     owner_occupied_six_or_fewer: bool | None = None    # True => most of the RLTO does not apply
-    notice_sent_at: str | None = None   # ISO datetime of WRITTEN notice to the landlord
+    notice_given: bool | None = None    # WRITTEN notice to the landlord. None = not said
+    notice_sent_at: str | None = None   # ISO datetime of that written notice
+    first_noticed_date: str | None = None   # bed bugs: when they were found
+    landlord_acted: bool | None = None  # bed bugs: has a professional inspected yet?
     monthly_rent: float | None = None
     deposit: float | None = None
     days_without_service: int | None = None
@@ -150,6 +162,19 @@ class Impact(BaseModel):
     urls: list[str]
 
 
+class FormField(BaseModel):
+    label: str
+    value: str
+
+
+class FilingPacket(BaseModel):
+    """Everything needed to file. The tenant sends it; the app never does."""
+    deliver_notice: str                 # how the code says written notice must reach the landlord
+    form_311: list[FormField]           # answers to copy into the 311 request
+    url_311: str
+    evidence: list[str]                 # checklist
+
+
 class Report(BaseModel):
     """The final payload. The UI renders this and nothing else."""
     mode: Literal["live", "saved", "mock"]   # the UI must show this when it is not "live"
@@ -163,10 +188,24 @@ class Report(BaseModel):
     script_311: str
     next_steps: list[str]
     missing: list[str]
+    filing: FilingPacket | None = None
     help: list[HelpResource]
     building: BuildingRecord | None = None
     disclaimer: str = "Information and a draft, not legal advice."
     generated_at: str
+
+
+class Question(BaseModel):
+    key: str                            # "indoor_temp_f", "heating", "notice", ...
+    text: str
+    options: list[str] = []             # quick replies; the tenant can always type instead
+
+
+class Questions(BaseModel):
+    """Sent instead of a report when key facts are missing. The stream then ends.
+    The UI asks these in the chat and POSTs again with `answers` filled in."""
+    type: Literal["questions"] = "questions"
+    questions: list[Question]
 
 
 class Step(BaseModel):
