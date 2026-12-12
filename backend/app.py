@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -29,6 +30,11 @@ ROOT = Path(__file__).resolve().parent.parent
 MOCK = ROOT / "fixtures" / "report_heat.json"
 SAVED = ROOT / "fixtures" / "saved_run.json"
 log = logging.getLogger("heatcheck")
+
+# A public link spends real credits. MAX_LIVE_CHECKS caps Claude and Tavily runs until the next restart. 0 = no cap.
+used = 0
+slots = asyncio.Semaphore(6)
+impact_cache: tuple[float, Impact] | None = None
 
 app = FastAPI(title="Heat Check Chicago")
 
@@ -47,13 +53,26 @@ async def _mock():
     yield Report.model_validate_json(MOCK.read_text())
 
 
+async def _limited(req: CheckRequest):
+    async with slots:
+        async for event in orchestrator.run(req):
+            yield event
+
+
 @app.post("/api/check")
 async def check(req: CheckRequest) -> StreamingResponse:
+    global used
     live = os.getenv("APP_MODE", "mock") == "live"
+    cap = int(os.getenv("MAX_LIVE_CHECKS") or 0)
+    full = live and cap > 0 and used >= cap
+    used += live and not full
 
     async def lines():
+        if full:
+            yield json.dumps({"type": "error", "message": "This demo has used up its live checks for now."}) + "\n"
+            return
         try:
-            async for event in (orchestrator.run(req) if live else _mock()):
+            async for event in (_limited(req) if live else _mock()):
                 if isinstance(event, Report):
                     yield json.dumps({"type": "report", "report": event.model_dump(mode="json")}) + "\n"
                 else:
@@ -62,13 +81,18 @@ async def check(req: CheckRequest) -> StreamingResponse:
             log.exception("check failed")   # details stay in the server log
             yield json.dumps({"type": "error", "message": "The live check failed."}) + "\n"
 
-    return StreamingResponse(lines(), media_type="application/x-ndjson")
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @app.get("/api/impact")
 async def impact() -> Impact:
+    global impact_cache
+    if impact_cache and time.monotonic() - impact_cache[0] < 300:
+        return impact_cache[1]
     try:
-        return await city_data.city_totals()
+        impact_cache = (time.monotonic(), await city_data.city_totals())
+        return impact_cache[1]
     except Exception as exc:
         log.exception("impact lookup failed")
         raise HTTPException(502, "City data is unavailable right now") from exc

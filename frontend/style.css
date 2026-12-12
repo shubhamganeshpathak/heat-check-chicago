@@ -77,12 +77,22 @@ blockquote{margin:8px 0 10px;font-size:18px}.quotes .claim{font-weight:700}.ok{c
 .clip{font-weight:700;font-size:15.5px}.clip button{background:none;border:0;color:var(--cold);padding:0;min-height:44px;text-decoration:underline;font-size:15.5px}.clip button:hover{background:none;color:var(--ink)}
 .sub{margin-top:44px}
 
+.jump{display:none}
+
 /* before */
 .before{background:var(--ink);color:#fff}.before .src{color:#b5cad6}.lead{font-size:20px;max-width:44em;margin-top:14px}
 .bars{display:grid;gap:12px;margin:26px 0 12px}.bars b{font:900 30px/1 var(--big);margin-right:6px}.bar{display:block;height:34px;background:var(--sky);margin-bottom:6px}.bar.few{width:2.2%;background:#ff6a45}
 .before .figures b{color:var(--warm)}.before .figures p{margin-top:6px}
 footer{font-size:15.5px;padding-block:30px!important}footer p+p{margin-top:8px}
 
-@media(max-width:820px){.hero-in,.verdict .in,.two{grid-template-columns:minmax(0,1fr)}.flat{max-height:330px;margin-inline:auto}.hero{min-height:0}}
+@media(max-width:820px){
+.jump{display:flex;position:sticky;top:0;z-index:5;background:var(--ink)}.jump button{flex:1 1 0;border:0;border-radius:0;padding:0 2px;min-height:46px;font-size:clamp(12.5px,3.6vw,15px);font-weight:600;justify-content:center}.band{scroll-margin-top:46px}
+#log,.chat.filling #log{max-height:none;overflow:visible}#details{max-height:none;overflow:visible;padding:0}
+.hero{padding-top:22px}.talk{padding-bottom:18px}.chat{padding:14px;margin-top:14px;box-shadow:0 6px 0 rgb(20 80 125/.22)}
+.verdict .in>.gap{order:-1}.gap b{font-size:clamp(64px,22vw,120px)}.verdict p{font-size:17px;margin-top:12px}
+.row button,.row .btn,.ready .btnbig{flex:1 1 100%;justify-content:center;text-align:center}.ready>*{flex:1 1 100%}.ready .btnbig{width:100%}
+.mail{padding:16px}.mail textarea,#letter{min-height:0;overflow:hidden;resize:none}#letter{padding:16px}.total{font-size:clamp(46px,15vw,90px)}
+.quotes{gap:26px}.msg{max-width:94%}textarea,input,select{font-size:16px!important}
+.hero-in,.verdict .in,.two{grid-template-columns:minmax(0,1fr)}.flat{max-height:330px;margin-inline:auto}.hero{min-height:0}}
 @media(max-width:520px){#details{max-height:none}.compare{grid-template-columns:1fr}.fields{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}

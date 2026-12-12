@@ -10,6 +10,7 @@ function el(tag, props = {}, ...kids) {
 function link(url, text) {
   return /^https?:\/\//i.test(url || "") ? el("a", { href: url, target: "_blank", rel: "noopener" }, text) : el("span", {}, text);
 }
+const PHONE = matchMedia("(max-width: 820px), (pointer: coarse)").matches;
 const money = (n) => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: n % 1 ? 2 : 0 });
 const when = (d) => d.toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
 const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
@@ -42,8 +43,16 @@ const state = { problem: "", answers: [], queue: [], busy: false, started: 0, tr
 function say(text, me) {
   const node = el("div", { className: me ? "msg me" : "msg" }, text);
   $("log").append(node);
-  $("log").scrollTop = $("log").scrollHeight;
+  follow();
   return node;
+}
+// Keep the newest message in view. On a phone the page itself scrolls, not a box inside it.
+function follow() {
+  $("log").scrollTop = $("log").scrollHeight;
+  if (PHONE) requestAnimationFrame(() => {
+    const bottom = $("log").getBoundingClientRect().bottom;
+    if (bottom > innerHeight * 0.72) scrollBy({ top: bottom - innerHeight * 0.6 });
+  });
 }
 function chips(list) {
   $("quick").replaceChildren(...list.map(([label, fn]) => el("button", { type: "button", onclick: fn }, label)));
@@ -64,7 +73,7 @@ function reset() {
   $("log").replaceChildren();
   $("report").hidden = true;
   $("report").replaceChildren();
-  $("problem").placeholder = "It's freezing in here and the radiators are cold";
+  $("problem").placeholder = "My radiators are cold";
   $("send").textContent = "Check";
   setBusy(false);
   examples();
@@ -86,6 +95,7 @@ function submit(raw) {
   const q = state.queue[0];
   if (!q && text.length < 3) return $("problem").focus();
   $("problem").value = "";
+  if (PHONE) $("problem").blur();
   say(text || "Skip", true);
   chips([]);
   if (q) {
@@ -110,7 +120,7 @@ function showDetails() {
   document.querySelector(".chat").classList.add("filling");
   $("log").scrollTop = $("log").scrollHeight;
   $("details").scrollTop = 0;
-  $("tenant_name").focus();
+  if (!PHONE) $("tenant_name").focus();   // on a phone this would throw the keyboard up
 }
 function hideDetails() {
   $("details").hidden = true;
@@ -142,7 +152,7 @@ function step(s) {
   const prior = state.waiting[s.agent];
   if (prior) prior.replaceWith(row); else state.trace.append(row);
   state.waiting[s.agent] = s.status === "start" ? row : null;
-  $("log").scrollTop = $("log").scrollHeight;
+  follow();
 }
 
 // ---------- API ----------
@@ -270,10 +280,18 @@ async function download(button, path, body, name) {
   button.disabled = false;
 }
 
+// Long text boxes grow to fit on a phone, so there is no scrolling inside a scrolling page.
+function grow(box) {
+  const fit = () => { if (!PHONE) return; const y = scrollY; box.style.height = "auto"; box.style.height = box.scrollHeight + 4 + "px"; scrollTo({ top: y, behavior: "instant" }); };
+  box.addEventListener("input", fit);
+  document.fonts.ready.then(() => requestAnimationFrame(fit));
+  return box;
+}
+
 function fileBand(r) {
   const f = r.filing;
   if (!r.letter || !f) return null;
-  const letter = el("textarea", { id: "letter", value: r.letter, spellcheck: false });
+  const letter = grow(el("textarea", { id: "letter", value: r.letter, spellcheck: false }));
   const body = (email) => ({ letter: letter.value, issue: r.issue, filing: f, script_311: r.script_311, reading: r.rule?.actual || "", citations: r.citations, email });
   const pdf = (kind, name, label, cls) => { const b = el("button", { type: "button", className: cls || "" }, label); b.onclick = () => download(b, `${kind}.pdf`, body(null), name); return b; };
   const NAMES = { notice: "notice-to-landlord.pdf", complaint: "city-complaint.pdf" };
@@ -282,7 +300,7 @@ function fileBand(r) {
     const id = "mail-" + m.kind;
     const to = el("input", { id: id + "-to", type: "email", value: m.to, placeholder: m.kind === "landlord" ? "Your landlord's email" : "", readOnly: m.kind === "city" });
     const subject = el("input", { id: id + "-subject", value: m.subject });
-    const text = el("textarea", { id: id + "-body", value: m.body });
+    const text = grow(el("textarea", { id: id + "-body", value: m.body }));
     const now = () => ({ ...m, to: to.value.trim(), subject: subject.value, body: text.value });
     const ready = () => { if (to.value.trim() && to.checkValidity()) return true; to.focus(); to.reportValidity(); return false; };
     const file = el("button", { type: "button" }, "Get email with form attached");
@@ -293,6 +311,23 @@ function fileBand(r) {
       await download(open, `${m.attach}.pdf`, body(null), NAMES[m.attach]);
       location.href = `mailto:${encodeURIComponent(to.value.trim())}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(text.value)}`;
     };
+    // Phones: the share sheet can carry the PDF into Mail or Gmail. The file has to be ready before the tap.
+    let shared = null;
+    const canShare = PHONE && navigator.canShare?.({ files: [new File(["x"], "x.pdf", { type: "application/pdf" })] });
+    const prepare = async () => {
+      const res = await fetch(`/api/files/${m.attach}.pdf`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body(null)) }).catch(() => null);
+      shared = res?.ok ? new File([await res.blob()], NAMES[m.attach], { type: "application/pdf" }) : null;
+    };
+    if (PHONE) {
+      file.textContent = canShare ? "Share email with form" : "Save the form (PDF)";
+      open.textContent = "Open in mail app";
+      if (canShare) { prepare(); letter.addEventListener("change", prepare); }
+      file.onclick = () => {
+        if (!canShare || !shared) return download(file, `${m.attach}.pdf`, body(null), NAMES[m.attach]);
+        navigator.share({ files: [shared], title: subject.value, text: text.value }).catch(() => {});
+      };
+      open.onclick = () => { if (ready()) location.href = `mailto:${encodeURIComponent(to.value.trim())}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(text.value)}`; };
+    }
     return el("div", { className: "mail" }, el("h3", {}, m.kind === "landlord" ? "Email to your landlord" : "Email to the city"),
       el("label", {}, "To", to), el("label", {}, "Subject", subject), el("label", {}, "Message", text),
       el("p", { className: "clip" }, "Attached: ", pdf(m.attach, NAMES[m.attach], NAMES[m.attach])),
@@ -308,7 +343,7 @@ function fileBand(r) {
     el("div", { className: "ready" }, el("div", {}, el("h2", {}, "Your forms are filled in"), el("p", { className: "lead", style: "margin-top:8px" }, blanks ? "A few [blanks] are left because we didn't have those details. You can type them in below." : "Read them, sign the letter, and send. Nothing goes out until you send it.")),
       pdf("packet", "heat-check-forms.pdf", "Download all forms (PDF)", "btnbig")),
     el("div", { className: "mails" }, mails),
-    el("p", { className: "note", style: "margin-top:14px" }, "“Get email with form attached” opens as a draft in Apple Mail or Outlook. Using Gmail? Choose “Write it in my mail app”, or copy the text and attach the PDF."),
+    el("p", { className: "note", style: "margin-top:14px" }, PHONE ? "“Open in mail app” fills in the address and message. Then attach the PDF you downloaded." : "“Get email with form attached” opens as a draft in Apple Mail or Outlook. Using Gmail? Choose “Write it in my mail app”, or copy the text and attach the PDF."),
     el("div", { className: "two sub" },
       el("div", {}, el("h3", {}, el("label", { htmlFor: "letter" }, "Notice to your landlord")), letter,
         el("div", { className: "row" }, pdf("notice", NAMES.notice, "Download notice (PDF)"), copyLetter), el("p", { className: "note", style: "margin-top:12px" }, f.deliver_notice)),
@@ -383,6 +418,9 @@ function show(r, seconds) {
     fileBand(r), clockBand(r), quotesBand(r), impactBand(r, seconds), buildingBand(r),
     band("help", el("h2", {}, "People who can help"), el("ul", {}, r.help.map((h) => el("li", {}, h.phone ? el("a", { className: "tel", href: "tel:" + h.phone.replace(/[^\d]/g, "") }, h.phone) : null, el("strong", {}, link(h.url, h.name)), el("p", {}, h.what), h.hours ? el("p", { className: "note" }, h.hours) : null))), el("div", { className: "row" }, again)),
   ].filter(Boolean));
+  const stops = [[".verdict", "Answer"], [".file", "Forms"], [".clock", "Clock"], [".quotes", "Sources"], [".compare", "Impact"], [".help", "Help"]]
+    .map(([sel, label]) => [$("report").querySelector(sel)?.closest(".band"), label]).filter(([n]) => n);
+  if (stops.length > 2) $("report").prepend(el("nav", { className: "jump", "aria-label": "Sections" }, stops.map(([n, label]) => el("button", { type: "button", onclick: () => n.scrollIntoView() }, label))));
   $("report").hidden = false;
   setBusy(false);
   $("problem").disabled = $("send").disabled = true;
