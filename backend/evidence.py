@@ -39,6 +39,22 @@ PLANS: dict[IssueId, dict] = {
         "keywords": ["bed bug", "10 days", "5 days", "pest management professional", "notify"],
         "help": "bed bug help for Chicago renters tenant hotline",
     },
+    "repairs": {
+        "queries": ["Chicago RLTO repair and deduct 14 days written notice $500 one-half monthly rent",
+                    "Chicago landlord won't make repairs tenant rights withhold rent 311 inspection"],
+        "pages": ["https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177",
+                  "https://www.chicago.gov/content/dam/city/depts/doh/RLTO/RLTO%20Summary_2023_EN_FINAL.pdf"],
+        "keywords": ["minor defects", "14 days", "$500", "one-half", "paid bill", "withhold", "failure to maintain", "repair"],
+        "help": "repair help for Chicago renters tenant hotline landlord repairs",
+    },
+    "deposit": {
+        "queries": ["Chicago RLTO security deposit return 45 days itemized 30 days two times deposit",
+                    "Chicago landlord did not return security deposit demand letter small claims"],
+        "pages": ["https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639124",
+                  "https://www.chicago.gov/content/dam/city/depts/doh/RLTO/RLTO%20Summary_2023_EN_FINAL.pdf"],
+        "keywords": ["45 days", "30 days", "two times", "itemized", "security deposit", "wear and tear", "interest"],
+        "help": "security deposit legal help for Chicago renters",
+    },
 }
 
 
@@ -143,7 +159,8 @@ async def _live_sources(plan: RoutePlan) -> list[Source]:
 
 
 CITY_CONTACT_PAGE = "https://www.chicago.gov/content/city/en/depts/bldgs/provdrs/permits/alerts/2025/september/DOB-operations-FAQ.html"
-FORM_QUERIES = {"heat": "heat essential services 24 hour notice landlord sample letter", "bed_bugs": "bed bug notification sample letter landlord"}
+FORM_QUERIES = {"heat": "heat essential services 24 hour notice landlord sample letter", "bed_bugs": "bed bug notification sample letter landlord",
+                "repairs": "apartment conditions repair 14 day notice repair and deduct sample letter", "deposit": "security deposit demand sample letter landlord"}
 
 
 async def find_filing(issue: IssueId) -> tuple[tuple[str, str] | None, list[FormRef]]:
@@ -166,7 +183,7 @@ async def find_filing(issue: IssueId) -> tuple[tuple[str, str] | None, list[Form
         for r in found["results"]:
             if re.search(r"sample|letter|notice|notify", r["title"], re.I) and r["score"] >= 0.45 and "/category/" not in r["url"]:
                 forms.append(FormRef(name=clean_title(r["title"]), publisher=_host(r["url"]).removeprefix("www."), url=r["url"]))
-    return city, forms[:3]
+    return (None if issue == "deposit" else city), forms[:3]
 
 
 HOTLINES = [
@@ -179,14 +196,15 @@ HOTLINES = [
 async def find_help(plan: RoutePlan, zip_code: str | None) -> list[HelpResource]:
     """Hotlines we have checked, plus what Tavily finds now. Only the issue and ZIP leave the app."""
     cfg = PLANS.get(plan.issue)
+    base = HOTLINES[1:] if plan.issue == "deposit" else HOTLINES   # the city doesn't handle deposits
     if not cfg:
-        return HOTLINES
+        return base
     where = f" near {zip_code}" if zip_code and re.fullmatch(r"\d{5}", zip_code) else ""
     try:
         found = await _client().search(query=cfg["help"] + where, search_depth="basic", max_results=6,
                                        include_domains=[*OFFICIAL[:1], *NONPROFIT, "211metrochicago.org"], timeout=15)
     except Exception:
-        return HOTLINES
+        return base
     extra, seen = [], set()
     for r in found["results"]:
         name = clean_title(r["title"])
@@ -194,7 +212,7 @@ async def find_help(plan: RoutePlan, zip_code: str | None) -> list[HelpResource]
             continue
         seen.add(name.lower())
         extra.append(HelpResource(name=name, what=f"Found on {_host(r['url']).removeprefix('www.')}", url=r["url"]))
-    return HOTLINES + extra[:3]
+    return base + extra[:3]
 
 
 # ---------- citation check ----------

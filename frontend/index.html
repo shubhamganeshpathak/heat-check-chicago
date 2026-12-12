@@ -49,6 +49,7 @@
         <label>Landlord's name <input id="landlord_name" autocomplete="off" maxlength="120" placeholder="Person or company"></label>
         <label>Landlord's email <input id="landlord_email" type="email" autocomplete="off" maxlength="200"></label>
         <label class="wide">Landlord's address for notices <input id="landlord_address" autocomplete="off" maxlength="300" placeholder="Check your lease"></label>
+        <label class="wide" id="forwarding" hidden>Where should they send your money? <input id="forwarding_address" autocomplete="off" maxlength="300" placeholder="Your current mailing address"></label>
         <label>Letter language
           <select id="language"><option value="en">English</option><option value="es">Español</option><option value="pl">Polski</option><option value="zh">中文</option></select>
         </label>
@@ -68,7 +69,7 @@
 </main>
 
 <footer><div class="bar">
-  <p><b>Information and a draft, not legal advice.</b> Handled covers heat and bed bugs inside Chicago city limits. Built with Claude and Tavily.</p>
+  <p><b>Information and a draft, not legal advice.</b> Handled covers heat, bed bugs, repairs and security deposits inside Chicago city limits. Built with Claude and Tavily.</p>
 </div></footer>
 <script src="app.js"></script>
 </body>

@@ -34,6 +34,7 @@ class Details(BaseModel):
     landlord_name: str = Field(default="", max_length=120)
     landlord_email: str = Field(default="", max_length=200)
     landlord_address: str = Field(default="", max_length=300)
+    forwarding_address: str = Field(default="", max_length=300)   # deposit: where to send the money
 
 
 class CheckRequest(BaseModel):
@@ -57,7 +58,8 @@ class Facts(BaseModel):
     notice_given: bool | None = None    # WRITTEN notice to the landlord. None = not said
     notice_sent_at: str | None = None   # ISO datetime of that written notice
     first_noticed_date: str | None = None   # bed bugs: when they were found
-    landlord_acted: bool | None = None  # bed bugs: has a professional inspected yet?
+    landlord_acted: bool | None = None  # bed bugs: inspected? repairs: fixed? deposit: returned?
+    repair_needed: str | None = None    # repairs: what is broken, in a few words
     monthly_rent: float | None = None
     deposit: float | None = None
     days_without_service: int | None = None
@@ -104,6 +106,7 @@ class RuleResult(BaseModel):
     required: str                       # "68°F (8:30am to 10:30pm)"
     actual: str                         # "62°F at 9:00pm"
     explanation: str
+    label: str | None = None            # short status for the UI, when the verdict alone would mislead
     clock: list[ClockItem]
     caveats: list[str]
     money: list[MoneyItem] = []         # empty when the tenant gave no rent or deposit
@@ -232,6 +235,7 @@ class Question(BaseModel):
     key: str                            # "indoor_temp_f", "heating", "notice", ...
     text: str
     options: list[str] = []             # quick replies; the tenant can always type instead
+    fields: list[str] = []              # extra inputs to show in the details form
 
 
 class Questions(BaseModel):

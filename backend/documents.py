@@ -75,6 +75,9 @@ def _records(req: FileRequest, s: dict) -> list:
     if req.issue == "heat":
         title, head, first = "Temperature log", ["Date", "Time", "Inside °F", "Room", "Notes"], ["", "", "", "", f"First reading: {req.reading}" if req.reading else ""]
         widths = [1.1, 0.9, 0.9, 1.1, 2.7]
+    elif req.issue in ("repairs", "deposit"):
+        title, head, first = ("Repair log" if req.issue == "repairs" else "Deposit log"), ["Date", "What happened", "Who you spoke to", "Proof"], ["", "", "", ""]
+        widths = [1.0, 3.1, 1.6, 1.0]
     else:
         title, head, first = "Bed bug log", ["Date", "Where", "What you saw", "Photo?"], ["", "", "", ""]
         widths = [1.1, 1.6, 3.1, 0.9]
@@ -96,7 +99,7 @@ def pdf(kind: Kind, req: FileRequest) -> bytes:
     s = _styles(req.letter)
     story = {"notice": lambda: _notice(req, s),
              "complaint": lambda: _complaint(req, s) + [PageBreak(), *_notice(req, s)],
-             "packet": lambda: _notice(req, s) + [PageBreak(), *_complaint(req, s), PageBreak(), *_records(req, s)]}[kind]()
+             "packet": lambda: _notice(req, s) + ([PageBreak(), *_complaint(req, s)] if req.filing.form_311 else []) + [PageBreak(), *_records(req, s)]}[kind]()
 
     def footer(canvas, doc):
         canvas.setFont("Body", 8)

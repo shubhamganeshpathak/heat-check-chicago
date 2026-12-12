@@ -50,6 +50,8 @@ document.querySelector("[role=tablist]").addEventListener("keydown", (e) => {
 const EXAMPLES = [
   ["62° at 9pm, cold radiators", "It's 62 degrees in my apartment at 9pm and the radiators are cold. Is my landlord breaking the law?"],
   ["Bed bugs in my bedroom", "I found bed bugs in my bedroom. What does my landlord have to do?"],
+  ["Repairs are not being completed", "Repairs in my apartment are not being completed by my landlord. What can I do?"],
+  ["Security deposit not returned", "I moved out and my landlord has not returned my security deposit. What can I do?"],
 ];
 const state = { problem: "", answers: [], queue: [], busy: false, trace: null, waiting: {}, details: null };
 
@@ -106,7 +108,7 @@ function askNext() {
   if (!q) return check();
   setBusy(false);
   say(q.text);
-  if (q.key === "details") return showDetails();
+  if (q.key === "details") return showDetails(q);
   $("problem").placeholder = "Type your answer";
   sendLabel("Reply");
   chips([...q.options.map((o) => [o, () => submit(o)]), ["Skip", () => submit("")]]);
@@ -134,8 +136,9 @@ $("composer").addEventListener("submit", (e) => { e.preventDefault(); submit($("
 $("problem").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit($("problem").value); } });
 
 // ---------- who the forms are from and to ----------
-const DETAILS = ["tenant_name", "tenant_phone", "tenant_email", "landlord_name", "landlord_email", "landlord_address"];
-function showDetails() {
+const DETAILS = ["tenant_name", "tenant_phone", "tenant_email", "landlord_name", "landlord_email", "landlord_address", "forwarding_address"];
+function showDetails(q) {
+  $("forwarding").hidden = !q.fields?.includes("forwarding");
   chips([]);
   $("details").hidden = false;
   composer(false);
@@ -158,7 +161,7 @@ $("details").addEventListener("submit", (e) => { e.preventDefault(); finishDetai
 $("skip").onclick = () => finishDetails(false);
 $("sample").onclick = () => {
   const example = { tenant_name: "Sam Rivera", tenant_phone: "312-555-0142", tenant_email: "sam@example.com", address: "1234 W Sample St, Apt 2", rent: "1644",
-    landlord_name: "Pat Morgan", landlord_email: "pat@example.com", landlord_address: "900 W Sample Ave, Chicago, IL 60607" };
+    landlord_name: "Pat Morgan", landlord_email: "pat@example.com", landlord_address: "900 W Sample Ave, Chicago, IL 60607", forwarding_address: "500 N Example Ave, Apt 7, Chicago, IL 60611" };
   for (const [id, v] of Object.entries(example)) $(id).value = v;
 };
 
@@ -233,7 +236,7 @@ function answer(r) {
       el("small", {}, link(c.url, c.title), { official: ", official source", nonprofit: ", tenant nonprofit", other: "" }[c.tier]))))) : null;
   $("answer").replaceChildren(
     el("div", { className: "card verdict" },
-      el("div", { className: "head" }, el("h2", { tabIndex: -1, id: "headline" }, r.headline), el("span", { className: "pill " + r.verdict }, r.rule?.actual === "No written notice yet" ? "Notice needed" : VERDICT[r.verdict] || r.verdict)),
+      el("div", { className: "head" }, el("h2", { tabIndex: -1, id: "headline" }, r.headline), el("span", { className: "pill " + r.verdict }, r.rule?.label || VERDICT[r.verdict] || r.verdict)),
       el("p", { className: "summary" }, r.summary),
       r.rule ? el("dl", { className: "temps" }, el("div", {}, el("dt", {}, r.issue === "heat" ? "Your home" : "Where it stands"), el("dd", {}, r.rule.actual)), el("div", {}, el("dt", {}, "Required"), el("dd", {}, r.rule.required))) : null,
       r.rule?.caveats.length ? el("ul", { className: "caveats" }, r.rule.caveats.map((c) => el("li", {}, c))) : null),
@@ -287,7 +290,7 @@ function payoff(r) {
     el("ul", { className: "wins" }, wins),
     ask,
     city.map((m) => el("div", { className: "city" }, el("b", {}, money(m.amount)), el("div", {}, el("strong", {}, m.label), el("p", { className: "note" }, `${m.basis}. Paid to the city, not to you. ${m.law}`)))),
-    el("p", { className: "note fine" }, "What the law allows, not a promise. Your rights and any money start only after your landlord gets written notice."));
+    el("p", { className: "note fine" }, "What the law allows, not a promise. " + (r.issue === "deposit" ? "Your landlord can subtract unpaid rent and real damage, and a court decides any penalty." : "Your rights and any money start only after your landlord gets written notice.")));
 }
 
 // ---------- the steps (Progress tab) ----------
@@ -403,7 +406,7 @@ function stepsFor(r, clock) {
 
   const record = (f?.evidence || []).filter((x) => !/letter|311|receipt/i.test(x));
   if (record.length) steps.push({ label: "Document it", title: "Document the problem", doneLabel: "Done",
-    node: [el("p", {}, "Keep these. They back up your letter and your 311 complaint."), el("ul", { className: "todo" }, record.map((x) => el("li", {}, x))),
+    node: [el("p", {}, `Keep these. They back up your letter${f.form_311.length ? " and your 311 complaint" : ""}.`), el("ul", { className: "todo" }, record.map((x) => el("li", {}, x))),
       f ? el("div", { className: "row" }, pdfButton(r, "packet", "Download all forms and the log (PDF)", "ghost")) : null].filter(Boolean) });
 
   if (r.letter && f) {
@@ -418,18 +421,18 @@ function stepsFor(r, clock) {
     steps.push({ label: "Send the notice", title: "Send your landlord the notice", doneLabel: "I sent it",
       onDone: () => clock.start(), onUndo: () => clock.clear(),
       refresh() {
-        clockList.replaceChildren(...clock.rows.map((x) => el("li", {}, el("strong", {}, x.c.label), el("p", { className: "due" }, x.at ? `${ownDeadline(x.c) || /inspection/i.test(x.c.label) ? "By" : "From"} ${when(x.at)}` : x.c.after), el("p", { className: "note" }, `${x.c.right} ${x.c.law}`))));
+        clockList.replaceChildren(...clock.rows.map((x) => el("li", {}, el("strong", {}, x.c.label), el("p", { className: "due" }, x.at ? `${/^within/i.test(x.c.after) ? "By" : "From"} ${when(x.at)}` : x.c.after), el("p", { className: "note" }, `${x.c.right} ${x.c.law}`))));
         cal.hidden = !clock.rows.some((x) => x.at);
       },
       node: [
         el("p", {}, blanks ? "It's written. Fill in the [blanks] we didn't have, then send it. Nothing goes out until you send it." : "It's filled in and the email is written. Check it, then send it. Nothing goes out until you send it."),
         mail ? mailCard(r, mail) : null, notice,
         el("p", { className: "note" }, f.deliver_notice),
-        clock.rows.length ? el("div", { className: "starts" }, el("h3", {}, "What sending it starts"), clockList, cal) : null,
+        clock.rows.length ? el("div", { className: "starts" }, el("h3", {}, r.issue === "deposit" ? "Your landlord's deadlines" : "What sending it starts"), clockList, cal) : null,
       ].filter(Boolean) });
   }
 
-  if (f || r.script_311) {
+  if (f?.form_311.length) {
     const answers = (f ? f.form_311.map((x) => `${x.label}: ${x.value}`).join("\n") + "\n\n" : "") + r.script_311;
     const copy311 = el("button", { type: "button", onclick: () => copy(copy311, answers) }, "Copy 311 answers");
     const mail = f?.emails.find((m) => m.kind === "city");

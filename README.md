@@ -6,7 +6,7 @@ Describe a housing problem. Handled finds the current Chicago rule, tells you wh
 
 Built with Claude and Tavily at the Claude Community x Tavily Build Day, Chicago, December 12, 2026.
 
-> **Status:** works end to end for heat and bed bugs.
+> **Status:** works end to end for heat, bed bugs, repairs and security deposits.
 
 ## Run it
 

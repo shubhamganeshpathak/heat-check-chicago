@@ -99,3 +99,38 @@ def test_address(raw, parsed):
 def test_unknown_notice_time_never_starts_the_clock_early(sent):
     r = heat(indoor_temp_f=62, local_time="21:00", heating="shared", notice_sent_at=sent)
     assert r.clock[0].due_at.isoformat() == "2026-12-12T23:59:00-06:00"
+
+
+@pytest.mark.parametrize("facts,verdict,label", [
+    ({}, "unclear", "Notice needed"),
+    ({"notice_sent_at": "2026-12-08"}, "unclear", "Clock is running"),
+    ({"notice_sent_at": "2026-11-27", "landlord_acted": False}, "violation", "Deadline passed"),
+    ({"notice_sent_at": "2026-11-28"}, "unclear", "Clock is running"),      # 14 full days end tonight at 11:59pm
+    ({"landlord_acted": True}, "no_violation", "Fixed"),
+    ({"owner_occupied_six_or_fewer": True}, "unclear", "Ask a hotline"),
+])
+def test_repairs(facts, verdict, label):
+    r = rules.repairs(Facts(**facts), NOW)
+    assert (r.verdict, r.label) == (verdict, label)
+
+
+@pytest.mark.parametrize("rent,limit", [(None, 500), (800, 500), (1644, 822), (400, 400)])
+def test_repair_limit_is_the_greater_of_500_or_half_rent(rent, limit):
+    assert rules.repairs(Facts(monthly_rent=rent), NOW).money[0].amount == limit
+
+
+@pytest.mark.parametrize("facts,verdict,label", [
+    ({"move_out_date": "2026-10-28", "landlord_acted": False}, "no_violation", "Not due yet"),   # day 45
+    ({"move_out_date": "2026-10-27", "landlord_acted": False}, "violation", "Overdue"),          # day 46
+    ({"landlord_acted": False}, "unclear", "Not due yet"),
+    ({"move_out_date": "2026-10-01", "landlord_acted": True}, "no_violation", "Returned"),
+    ({"move_out_date": "2026-10-01", "owner_occupied_six_or_fewer": True}, "unclear", "Ask a hotline"),
+])
+def test_deposit(facts, verdict, label):
+    r = rules.deposit(Facts(**facts), NOW)
+    assert (r.verdict, r.label) == (verdict, label)
+
+
+def test_deposit_penalty_is_two_times():
+    r = rules.deposit(Facts(move_out_date="2026-10-01", deposit=1500, landlord_acted=False), NOW)
+    assert [m.amount for m in r.money] == [1500, 3000]

@@ -74,8 +74,18 @@ def questions(plan: RoutePlan, answered: set[str]) -> list[Question]:
             ask.append(Question(key="first_noticed", text="When did you first notice them?", options=["Today", "Yesterday", "About a week ago"]))
         if f.notice_given is None and f.notice_sent_at is None:
             ask.append(notice)
-    if plan.issue in ("heat", "bed_bugs"):
-        ask.append(Question(key="details", text="Last thing. I'll fill in the forms and write the emails for you. Who are they from, and who do they go to?"))
+    elif plan.issue == "repairs":
+        if not f.repair_needed:
+            ask.append(Question(key="repair_needed", text="What needs fixing?", options=["Leak or water damage", "Broken appliance", "Window or door", "Electrical problem"]))
+        if f.notice_given is None and f.notice_sent_at is None:
+            ask.append(notice.model_copy(update={"options": ["No, not yet", "Yes, this week", "Yes, over two weeks ago"]}))
+    elif plan.issue == "deposit":
+        if f.move_out_date is None:
+            ask.append(Question(key="move_out_date", text="When did you move out?", options=["About a month ago", "Over 45 days ago", "I haven't moved out yet"]))
+        if f.deposit is None:
+            ask.append(Question(key="deposit", text="How much was your deposit? Type the amount."))
+    if plan.issue in RULES:
+        ask.append(Question(key="details", fields=["forwarding"] if plan.issue == "deposit" else [], text="Last thing. I'll fill in the forms and write the emails for you. Who are they from, and who do they go to?"))
     return [q for q in ask if q.key not in answered]
 
 
@@ -199,19 +209,110 @@ def bed_bugs(f: Facts, now: datetime) -> RuleResult:
     if sent:
         return RuleResult(verdict="no_violation", actual="Still within the 10 days",
                           explanation="Your landlord still has time to bring in a professional.", **base)
-    return RuleResult(verdict="unclear", actual="No written notice yet",
+    return RuleResult(verdict="unclear", label="Notice needed", actual="No written notice yet",
                       explanation="Your landlord's 10 days start when you tell them in writing.", **base)
 
 
+# ---------- repairs: RLTO 5-12-110(c) and (d) ----------
+
+EXCLUDED = "Your landlord lives in the building and it has six or fewer units, so the RLTO mostly doesn't apply. Ask a tenant hotline what does."
+MAYBE_EXCLUDED = "If your landlord lives in the building and it has six or fewer units, most RLTO remedies don't apply."
+
+
+def repairs(f: Facts, now: datetime) -> RuleResult:
+    sent = parse_datetime(f.notice_sent_at)
+    due = sent + timedelta(days=14) if sent else None
+    excluded = f.owner_occupied_six_or_fewer is True
+    clock = [] if excluded else [
+        ClockItem(label="Fix it yourself and deduct the cost", after="14 days after written notice", due_at=due, law="RLTO 5-12-110(c)",
+                  right="If it still isn't fixed, you may have the work done properly, give your landlord the paid bill, and take the cost out of your rent, up to the limit."),
+        ClockItem(label="Withhold part of your rent", after="14 days after written notice", due_at=due, law="RLTO 5-12-110(d)",
+                  right="Your notice has to state the amount first, and it has to be reasonable. Talk to a tenant hotline before you pick a number. Never the full rent."),
+    ]
+    money = []
+    if not excluded:
+        rent = f.monthly_rent
+        limit = min(max(500, rent / 2), rent) if rent else 500
+        money = [MoneyItem(label="Most you can deduct for this repair" if rent else "You can deduct at least this much for a repair", amount=round(limit, 2), law="RLTO 5-12-110(c)", paid_to="tenant",
+                           basis=f"The greater of $500 or half your ${rent:,.0f} rent" if rent else "The limit is $500 or half your monthly rent, whichever is more")]
+    caveats = [EXCLUDED if excluded else MAYBE_EXCLUDED,
+               "You can deduct only if your written notice said you would. The notice we wrote says so.",
+               "This doesn't apply if you, your family or a guest caused the damage.",
+               "If it's dangerous, like a gas smell or sparking wires, call 911 now. Emergencies don't have to wait 14 days."]
+    base = dict(required="Fixed within 14 days of written notice", clock=clock, money=money, caveats=caveats)
+    if f.landlord_acted is True:
+        return RuleResult(verdict="no_violation", label="Fixed", actual="Repair done", explanation="The repair has been made.", **base)
+    if excluded:
+        return RuleResult(verdict="unclear", label="Ask a hotline", actual="RLTO may not apply", explanation=EXCLUDED, **base)
+    if due and now > due:
+        return RuleResult(verdict="violation", label="Deadline passed", actual="Over 14 days, not fixed",
+                          explanation="More than 14 days have passed since your written notice. You can fix it and deduct the cost only if that notice said you would. If it didn't, send this one, and a new 14 days starts.", **base)
+    if due:
+        return RuleResult(verdict="unclear", label="Clock is running", actual="Notice sent, under 14 days",
+                          explanation="Your landlord still has time. If it isn't fixed when the 14 days are up, your remedies open.", **base)
+    return RuleResult(verdict="unclear", label="Notice needed", actual="No written notice yet",
+                      explanation="Your landlord's 14 days start when you tell them in writing.", **base)
+
+
+# ---------- deposit: RLTO 5-12-080 ----------
+
+def deposit(f: Facts, now: datetime) -> RuleResult:
+    moved = parse_date(f.move_out_date)
+    excluded = f.owner_occupied_six_or_fewer is True
+    by = lambda days: datetime.combine(moved + timedelta(days=days), time(23, 59), CHICAGO) if moved else None
+    clock = [] if excluded else [
+        ClockItem(label="Itemized list of any damage", after="Within 30 days of moving out", due_at=by(30), law="RLTO 5-12-080(d)",
+                  right="If your landlord keeps money for damage, they owe you a list of each item and its cost, with receipts."),
+        ClockItem(label="Your deposit back, with interest", after="Within 45 days of moving out", due_at=by(45), law="RLTO 5-12-080(d)",
+                  right="All of it, minus unpaid rent and real damage beyond normal wear."),
+    ]
+    caveats = [EXCLUDED if excluded else MAYBE_EXCLUDED,
+               "Your landlord can keep money for unpaid rent and for damage beyond normal wear and tear.",
+               "A court decides the two times penalty. Most people start with a written demand."]
+    base = dict(required="Returned within 45 days of moving out", clock=clock, caveats=caveats)
+    if f.landlord_acted is True:
+        return RuleResult(verdict="no_violation", label="Returned", actual="Deposit returned", explanation="You have your deposit back.", **base)
+    if excluded:
+        return RuleResult(verdict="unclear", label="Ask a hotline", actual="RLTO may not apply", explanation=EXCLUDED, **base)
+    if not moved or moved > now.date():
+        return RuleResult(verdict="unclear", label="Not due yet", actual="You haven't moved out" if not moved else "Move-out is still ahead",
+                          explanation="The 45 days start the day you move out.", **base)
+    days = (now.date() - moved).days
+    actual = f"{days} days since you moved out"
+    if now <= by(45):
+        return RuleResult(verdict="no_violation", label="Not due yet", actual=actual,
+                          explanation=f"Your landlord has until {by(45):%B} {by(45).day} to return it.", **base)
+    if f.landlord_acted is None:
+        return RuleResult(verdict="unclear", actual=actual, explanation="The 45 days are up. If you haven't had it back, your landlord is late.", **base)
+    money = [MoneyItem(label="Deposit owed back, less unpaid rent or real damage", amount=f.deposit, basis="Your full deposit, plus interest", law="RLTO 5-12-080(d)", paid_to="tenant"),
+             MoneyItem(label="Penalty a court can award you", amount=f.deposit * 2, basis=f"Two times your ${f.deposit:,.0f} deposit, plus interest", law="RLTO 5-12-080(f)", paid_to="tenant")] if f.deposit else []
+    return RuleResult(verdict="violation", label="Overdue", actual=actual, money=money,
+                      explanation=f"It was due back by {by(45):%B} {by(45).day}. That's {days - 45} {'day' if days == 46 else 'days'} late.", **base)
+
+
+RULES = {"heat": heat, "bed_bugs": bed_bugs, "repairs": repairs, "deposit": deposit}
+
+
 def evaluate(plan: RoutePlan, now: datetime) -> RuleResult | None:
-    if plan.issue == "heat":
-        return heat(plan.facts, now)
-    if plan.issue == "bed_bugs":
-        return bed_bugs(plan.facts, now)
-    return None
+    rule = RULES.get(plan.issue)
+    return rule(plan.facts, now) if rule else None
 
 
 # ---------- filing packet ----------
+
+COMPLAINTS = {   # 311 request type, email subject. Deposits are a private dispute, so there is no city complaint.
+    "heat": ("No heat", "No heat"), "bed_bugs": ("Bed bugs in a rental unit", "Bed bugs"), "repairs": ("Building violation", "Repairs not made")}
+EVIDENCE = {
+    "heat": ["Photo of a thermometer in the room, with the time showing", "A log: date, time and temperature, morning and night",
+             "A dated copy of the letter you sent, and how you sent it", "Your 311 service request number", "Receipts for a space heater or somewhere else to stay"],
+    "bed_bugs": ["Photos of the bugs, bites or marks on bedding", "The date you first noticed them",
+                 "A dated copy of the letter you sent, and how you sent it", "Your 311 service request number"],
+    "repairs": ["Photos or video of the problem, with the date", "Dates you told your landlord, and what they said", "An estimate from a licensed tradesperson",
+                "A dated copy of the letter you sent, and how you sent it", "Your 311 service request number"],
+    "deposit": ["Your lease and proof you paid the deposit", "Photos of the apartment from the day you moved out", "Proof of your move-out date, like the key return",
+                "Any list of deductions your landlord sent", "A dated copy of the letter you sent, and how you sent it"],
+}
+
 
 WORDS = {   # greeting, unknown landlord, subject line word, closing
     "en": ("Dear", "Landlord", "Re", "Sincerely"),
@@ -222,7 +323,10 @@ WORDS = {   # greeting, unknown landlord, subject line word, closing
 SUBJECTS = {
     "heat": {"en": "Written notice: no heat", "es": "Aviso por escrito: falta de calefacción", "pl": "Pisemne zawiadomienie: brak ogrzewania", "zh": "书面通知：没有暖气"},
     "bed_bugs": {"en": "Written notice: bed bugs", "es": "Aviso por escrito: chinches", "pl": "Pisemne zawiadomienie: pluskwy", "zh": "书面通知：臭虫"},
+    "repairs": {"en": "Written notice: repairs needed", "es": "Aviso por escrito: reparaciones", "pl": "Pisemne zawiadomienie: naprawy", "zh": "书面通知：需要维修"},
+    "deposit": {"en": "Demand for return of security deposit", "es": "Solicitud de devolución del depósito", "pl": "Wezwanie do zwrotu kaucji", "zh": "要求退还押金"},
 }
+SEND_TO = {"en": "Please send the payment to", "es": "Envíe el pago a", "pl": "Proszę przesłać płatność na adres", "zh": "请将款项寄至"}
 REQUESTS = {   # subject when there is nothing to enforce
     "en": "A question about my apartment", "es": "Una pregunta sobre mi apartamento", "pl": "Pytanie w sprawie mieszkania", "zh": "关于我的公寓"}
 
@@ -246,6 +350,8 @@ def wrap(body: str, name: str, d: Details, address: str | None, language: str) -
 
 def letter(body: str, issue: str, rule: RuleResult, d: Details, address: str | None, language: str, now: datetime) -> str:
     day = f"{now:%Y-%m-%d}" if language != "en" else f"{now:%B} {now.day}, {now.year}"
+    if issue == "deposit":
+        body = f"{body.strip()}\n\n{SEND_TO[language]}: {d.forwarding_address or '[your current mailing address]'}"
     to = [x for x in (d.landlord_name or "[Landlord's name]", d.landlord_address) if x]
     return "\n".join([day, "", *to, "", f"{WORDS[language][2]}: {subject_for(issue, language, rule, address)}", "",
                       wrap(body, d.landlord_name, d, address, language)])
@@ -257,8 +363,8 @@ def emails(plan: RoutePlan, rule: RuleResult, draft: VerdictDraft, d: Details, a
     out = [EmailDraft(kind="landlord", to=d.landlord_email, subject=subject_for(plan.issue, language, rule, address), attach="notice",
                       body=wrap(draft.email_landlord, d.landlord_name, d, address, language),
                       note="Also mail or hand-deliver a printed copy to the address in your lease. The ordinance describes notice that way.")]
-    if city and rule.verdict != "no_violation":
-        what = "No heat" if plan.issue == "heat" else "Bed bugs"
+    if city and plan.issue in COMPLAINTS and rule.verdict != "no_violation":   # the city doesn't handle deposits
+        what = COMPLAINTS[plan.issue][1]
         out.append(EmailDraft(kind="city", to=city[0], source_url=city[1], attach="complaint",
                               subject=f"{what} in an occupied apartment" + (f", {one_line(address)}" if address else ""),
                               body=wrap(draft.email_city, "Department of Buildings", d, address, "en"),
@@ -267,26 +373,19 @@ def emails(plan: RoutePlan, rule: RuleResult, draft: VerdictDraft, d: Details, a
 
 
 def filing(plan: RoutePlan, rule: RuleResult, address: str | None, d: Details, drafts: list[EmailDraft], forms: list[FormRef]) -> FilingPacket:
-    if plan.issue == "heat":
-        kind = "No heat"
-        what = f"Inside temperature: {rule.actual}. Legal minimum: {rule.required}."
-        evidence = ["Photo of a thermometer in the room, with the time showing",
-                    "A log: date, time and temperature, morning and night",
-                    "A dated copy of the letter you sent, and how you sent it",
-                    "Your 311 service request number",
-                    "Receipts for a space heater or somewhere else to stay"]
-    else:
-        kind = "Bed bugs in a rental unit"
-        what = "Bed bugs found or suspected in my apartment. " + rule.explanation
-        evidence = ["Photos of the bugs, bites or marks on bedding", "The date you first noticed them",
-                    "A dated copy of the letter you sent, and how you sent it", "Your 311 service request number"]
+    what = {"heat": f"Inside temperature: {rule.actual}. Legal minimum: {rule.required}.",
+            "bed_bugs": "Bed bugs found or suspected in my apartment. " + rule.explanation,
+            "repairs": f"Needs repair: {one_line(plan.facts.repair_needed or 'see my notice')}. My landlord has not fixed it."}.get(plan.issue, "")
+    evidence = EVIDENCE[plan.issue]
+    form = [FormField(label="Request type", value=COMPLAINTS[plan.issue][0]),
+            FormField(label="Address", value=address or "[your address and unit]"),
+            FormField(label="What is happening", value=what),
+            FormField(label="Name", value=d.tenant_name or "[your name]"),
+            FormField(label="Phone, so the inspector can get in", value=d.tenant_phone or "[your phone number]"),
+            FormField(label="Landlord or manager", value=", ".join(x for x in (d.landlord_name, d.landlord_email, d.landlord_address) if x) or "[if you know]"),
+            ] if plan.issue in COMPLAINTS else []
     return FilingPacket(
         deliver_notice="Mail or hand-deliver the letter to the address your landlord gave you for notices, usually in your lease. If they never gave one, mail it to their last known address. Email a copy too, and keep one yourself.",
-        form_311=[FormField(label="Request type", value=kind),
-                  FormField(label="Address", value=address or "[your address and unit]"),
-                  FormField(label="What is happening", value=what),
-                  FormField(label="Name", value=d.tenant_name or "[your name]"),
-                  FormField(label="Phone, so the inspector can get in", value=d.tenant_phone or "[your phone number]"),
-                  FormField(label="Landlord or manager", value=", ".join(x for x in (d.landlord_name, d.landlord_email, d.landlord_address) if x) or "[if you know]")],
+        form_311=form,
         url_311=URL_311, evidence=evidence, emails=drafts, forms=forms,
     )

@@ -3,13 +3,53 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime
 from functools import lru_cache
 
 import anthropic
 
 from . import prompts
-from .models import BuildingRecord, CheckRequest, RoutePlan, RuleResult, Source, VerdictDraft
+from pydantic import BaseModel
+
+from .models import BuildingRecord, CheckRequest, Facts, Heating, IssueId, RoutePlan, RuleResult, Source, VerdictDraft
+
+
+class RouteReply(BaseModel):
+    """What Claude fills in. Plain strings, "" for unknown: many optional fields make the API reject the schema."""
+    issue: IssueId
+    reason: str
+    heating: Heating
+    indoor_temp_f: str
+    local_time: str
+    local_date: str
+    owner_occupied_six_or_fewer: str
+    notice_given: str
+    notice_sent_at: str
+    first_noticed_date: str
+    landlord_acted: str
+    repair_needed: str
+    monthly_rent: str
+    deposit: str
+    days_without_service: str
+    move_out_date: str
+
+
+def _number(text: str) -> float | None:
+    found = re.search(r"-?\d[\d,]*(?:\.\d+)?", text)
+    return float(found.group().replace(",", "")) if found else None
+
+
+def to_plan(reply: RouteReply) -> RoutePlan:
+    yes_no = lambda text: {"yes": True, "no": False}.get(text.strip().lower())
+    text = lambda value: value.strip() or None
+    days = _number(reply.days_without_service)
+    return RoutePlan(issue=reply.issue, reason=reply.reason, missing=[], facts=Facts(
+        heating=reply.heating, indoor_temp_f=_number(reply.indoor_temp_f), monthly_rent=_number(reply.monthly_rent), deposit=_number(reply.deposit),
+        days_without_service=int(days) if days is not None else None,
+        owner_occupied_six_or_fewer=yes_no(reply.owner_occupied_six_or_fewer), notice_given=yes_no(reply.notice_given), landlord_acted=yes_no(reply.landlord_acted),
+        local_time=text(reply.local_time), local_date=text(reply.local_date), notice_sent_at=text(reply.notice_sent_at),
+        first_noticed_date=text(reply.first_noticed_date), move_out_date=text(reply.move_out_date), repair_needed=text(reply.repair_needed)))
 
 
 @lru_cache
@@ -42,7 +82,7 @@ def _tenant(req: CheckRequest) -> str:
 
 
 async def route(req: CheckRequest, now: datetime) -> RoutePlan:
-    plan = await _ask(prompts.ROUTE, f"Current Chicago time: {now:%A %Y-%m-%d %H:%M}\n\n{_tenant(req)}", RoutePlan, "low")
+    plan = to_plan(await _ask(prompts.ROUTE, f"Current Chicago time: {now:%A %Y-%m-%d %H:%M}\n\n{_tenant(req)}", RouteReply, "low"))
     if req.monthly_rent:
         plan.facts.monthly_rent = req.monthly_rent
     return plan

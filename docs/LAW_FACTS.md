@@ -58,7 +58,8 @@ Source: [Illinois Legal Aid Online](https://illinoislegalaid.org/node/187141), M
 
 | Fact | Status |
 |---|---|
-| 14 days after written notice that says you will repair and deduct | Confirmed |
+| 14 days after written notice. The notice must **say** you intend to repair and deduct | Confirmed (code text) |
+| To withhold rent instead, the notice must state the amount | Confirmed (code text) |
 | Limit: the **greater** of $500 or half the monthly rent. State law outside Chicago says the *lesser*, and some guides mix them up | Confirmed (Municipal Code text in search results) |
 | City summary adds: not more than one month's rent | Confirmed |
 
@@ -71,7 +72,7 @@ Source: [City RLTO summary](https://www.chicago.gov/content/dam/city/depts/doh/R
 | 2026 interest rate 0.01% | Confirmed ([CAA](https://www.caapts.org/news/2026-illinois-and-chicago-security-deposit-interest-rates)) |
 | Penalty for breaking the deposit rules: two times the deposit plus interest. The winning tenant also recovers court costs and reasonable attorney's fees | Confirmed |
 | Balance returned within 45 days of move-out (7 days after notice if there was a fire) | Confirmed |
-| Itemized list of deductions within 30 days | Recheck |
+| Itemized list of damage within 30 days, with receipts | Confirmed ([code text, 5-12-080(d)](https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639124)) |
 
 ## Menu-only topics
 

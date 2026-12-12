@@ -28,7 +28,9 @@ Use your own keys, or ask for the team key in a private message. Never commit a 
 | It's 70 degrees at 9pm, building heat | No violation, calm tone |
 | I have my own furnace and it's 60 degrees | Unclear, explains the different rule |
 | I found bed bugs in my bedroom | 5 day and 10 day deadlines |
-| My landlord kept my deposit | Says it isn't covered yet, shows the hotline |
+| Repairs are not being completed | Asks what's broken. 14 days, deduct up to $500 or half the rent, 311 complaint |
+| Security deposit not returned | Asks move-out date and amount. 45 days, two times penalty, demand letter. No 311 step |
+| My rent went up | Says it isn't covered yet, shows the hotline |
 | The heat example in Spanish, Polish or Chinese (set the letter language) | Letter in that language, quotes in English |
 | Add your own address in the details form | The agent trace shows your building's city violations |
 
