@@ -91,6 +91,11 @@ def questions(plan: RoutePlan, answered: set[str]) -> list[Question]:
 
 # ---------- heat ----------
 
+SEASON = "September 15 to June 1"
+FULL_RULE = (f"From {SEASON}, homes where tenants don't control the heat must be at least 68°F from 8:30am to 10:30pm "
+             "and 66°F from 10:30pm to 8:30am.")
+
+
 def in_heat_season(d: date) -> bool:
     return (d.month, d.day) >= (9, 15) or (d.month, d.day) <= (6, 1)
 
@@ -136,7 +141,7 @@ def heat(f: Facts, now: datetime) -> RuleResult:
     daytime = DAY_START <= at < NIGHT_START
     minimum = 68 if daytime else 66
     window = "8:30am to 10:30pm" if daytime else "10:30pm to 8:30am"
-    required = f"{minimum}°F ({window})"
+    required = f"{minimum}°F ({window}, {SEASON})"
     excluded = f.owner_occupied_six_or_fewer is True
     temp = f.indoor_temp_f
 
@@ -170,7 +175,7 @@ def heat(f: Facts, now: datetime) -> RuleResult:
         return result("unclear", "With your own furnace, the test is whether the equipment can reach 68°F. If it's on, working hard, and still can't, the landlord has to fix it.",
                       need="Equipment able to reach 68°F", clock=True)
     if gap <= 0:
-        return result("no_violation", f"{degrees(temp)} meets the {minimum}°F minimum for this time of day.")
+        return result("no_violation", f"{degrees(temp)} meets the {minimum}°F minimum for this time of day. {FULL_RULE}")
     if f.heating == "two_pipe" and in_two_pipe_transition(day) and temp >= 64:
         return result("unclear", "In a two-pipe building the minimum can drop to 64°F in early fall and late spring, depending on outdoor temperatures. We can't confirm those.",
                       need=f"64°F or {minimum}°F, depending on outdoor temperatures")
@@ -178,7 +183,7 @@ def heat(f: Facts, now: datetime) -> RuleResult:
         if in_two_pipe_transition(day):
             return result("violation", f"{degrees(temp)} is below even the 64°F seasonal minimum for two-pipe buildings.", need="64°F (seasonal minimum, all hours)", clock=True, money=True)
         caveats.append("Two-pipe buildings get a 64°F allowance only in early fall and late spring. It doesn't apply on this date.")
-    return result("violation", f"{degrees(temp)} is {gap:g}°F below the {minimum}°F minimum for this time of day.", clock=True, money=True)
+    return result("violation", f"{degrees(temp)} is {gap:g}°F below the {minimum}°F minimum for this time of day. {FULL_RULE}", clock=True, money=True)
 
 
 # ---------- bed bugs ----------

@@ -134,3 +134,9 @@ def test_deposit(facts, verdict, label):
 def test_deposit_penalty_is_two_times():
     r = rules.deposit(Facts(move_out_date="2026-10-01", deposit=1500, landlord_acted=False), NOW)
     assert [m.amount for m in r.money] == [1500, 3000]
+
+
+def test_required_temperature_always_carries_the_season_dates():
+    day, night = (heat(indoor_temp_f=60, local_time=at, heating="shared") for at in ("21:00", "23:00"))
+    assert day.required == "68°F (8:30am to 10:30pm, September 15 to June 1)"
+    assert night.required == "66°F (10:30pm to 8:30am, September 15 to June 1)"

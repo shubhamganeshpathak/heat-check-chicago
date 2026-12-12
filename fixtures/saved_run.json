@@ -2,13 +2,13 @@
   "mode": "live",
   "issue": "heat",
   "verdict": "violation",
-  "headline": "Yes, 62°F at 9pm breaks the Chicago Heat Ordinance.",
-  "summary": "At 9:00pm your apartment must be at least 68°F, and yours was 62°F, which is 6°F short. Your landlord can be fined $500 to $1,000 per day. Send your landlord the written notice first, because your rights to act start counting from that notice.",
+  "headline": "Yes, 62°F at 9pm is below the legal minimum of 68°F.",
+  "summary": "From September 15 to June 1, Chicago landlords must keep apartments where tenants don't control the heat at least 68°F from 8:30am to 10:30pm and 66°F from 10:30pm to 8:30am. Your reading of 62°F at 9:00pm on December 11 is 6°F too low. Send your landlord the written notice first, because your rights to act start counting from that notice.",
   "rule": {
     "verdict": "violation",
-    "required": "68°F (8:30am to 10:30pm)",
+    "required": "68°F (8:30am to 10:30pm, September 15 to June 1)",
     "actual": "62°F at 9:00pm",
-    "explanation": "62°F is 6°F below the 68°F minimum for this time of day.",
+    "explanation": "62°F is 6°F below the 68°F minimum for this time of day. From September 15 to June 1, homes where tenants don't control the heat must be at least 68°F from 8:30am to 10:30pm and 66°F from 10:30pm to 8:30am.",
     "label": null,
     "clock": [
       {
@@ -56,15 +56,23 @@
   },
   "citations": [
     {
-      "claim": "Between 8:30 a.m. and 10:30 p.m. the apartment must be at least 68°F.",
-      "quote": "the indoor temperature is required to be at least 68°F from 8:30 a.m. to 10:30 p.m. and at least 66°F from 10:30 p.m. to 8:30 a.m.",
+      "claim": "The heat rule runs from September 15 to June 1.",
+      "quote": "The Heat Ordinance applies from September 15 until June 1.",
       "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
       "title": "Chicago Heat Ordinance",
       "tier": "official",
       "verified": true
     },
     {
-      "claim": "Landlords face daily fines for not supplying adequate heat.",
+      "claim": "The required temperatures and hours for buildings with shared heat.",
+      "quote": "the indoor temperature is required to be at least 68°F from 8:30 a.m. to 10:30 p.m. and at least 66°F from 10:30 p.m. to 8:30 a.m. for the entire heating season.",
+      "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
+      "title": "Chicago Heat Ordinance",
+      "tier": "official",
+      "verified": true
+    },
+    {
+      "claim": "Landlords face daily fines for not supplying heat.",
       "quote": "Landlords and building owners face fines of $500 to $1,000 per day, per violation, if they do not supply adequate heat or functioning heating equipment.",
       "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
       "title": "Chicago Heat Ordinance",
@@ -72,23 +80,15 @@
       "verified": true
     },
     {
-      "claim": "You can report the problem to 311 and the city will inspect.",
-      "quote": "The Department of Buildings will inspect and take action against landlords and employers who are found to be breaking the law.",
-      "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
-      "title": "Chicago Heat Ordinance",
-      "tier": "official",
-      "verified": true
-    },
-    {
-      "claim": "After written notice, you may withhold part of the rent if heat is not fixed within 24 hours.",
-      "quote": "Withhold from the monthly rent an amount that reasonably reflects the reduced value of the premises due to the material noncompliance or failure if the landlord fails to correct the condition within 24 hours after being notified by the tenant",
+      "claim": "After written notice, a tenant may withhold part of the rent if heat isn't fixed within 24 hours.",
+      "quote": "Withhold from the monthly rent an amount that reasonably reflects the reduced value of the premises due to the material noncompliance or failure",
       "url": "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177",
       "title": "5-12-110 Tenant remedies",
       "tier": "official",
       "verified": true
     },
     {
-      "claim": "You may end the lease if the failure lasts more than 72 hours after notice.",
+      "claim": "A tenant may end the lease if the failure lasts more than 72 hours after notice.",
       "quote": "Terminate the rental agreement by written notice to the landlord if the material noncompliance or failure persists for more than 72 hours after the tenant has notified the landlord",
       "url": "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177",
       "title": "5-12-110 Tenant remedies",
@@ -96,12 +96,12 @@
       "verified": true
     }
   ],
-  "letter": "December 12, 2026\n\nPat Morgan\n900 W Sample Ave, Chicago, IL 60607\n\nRe: Written notice: no heat, 1234 W Sample St, Apt 2\n\nDear Pat Morgan,\n\nThis letter is written notice that my apartment is not getting enough heat. On December 11, 2026, at 9:00 p.m., the temperature in my apartment was 62°F and the radiators were cold.\n\nThe Chicago Heat Ordinance requires the indoor temperature to be at least 68°F from 8:30 a.m. to 10:30 p.m. and at least 66°F from 10:30 p.m. to 8:30 a.m. My reading was 6°F below the required minimum.\n\nPlease restore working heat to my apartment within 24 hours of receiving this notice, and let me know what you are doing to fix it.\n\nIf the heat is not restored, section 5-12-110(f) of the Residential Landlord and Tenant Ordinance may allow me to take further steps, which can include withholding part of the rent that reflects the reduced value of my apartment after 24 hours, or ending the lease if the problem continues for more than 72 hours after this notice. I would much rather the heat simply be fixed quickly. Thank you for your prompt attention.\n\nSincerely,\nSam Rivera\n1234 W Sample St, Apt 2\n312-555-0142\nsam@example.com",
-  "script_311": "Hi, I want to report a no heat problem in my apartment in Chicago. On December 11 at 9:00 p.m. it was 62 degrees inside and the radiators were cold, which is below the 68 degrees required. I would like the Department of Buildings to inspect. Can you please give me the service request number?",
+  "letter": "December 12, 2026\n\nPat Morgan\n121 N LaSalle St, Chicago, IL 60602\n\nRe: Written notice: no heat, 777 S State St, Chicago, IL 60605\n\nDear Pat Morgan,\n\nThis letter is written notice that my apartment does not have adequate heat. On December 11, 2026, at 9:00pm, the temperature in my apartment was 62°F and the radiators were cold.\n\nUnder the Chicago Heat Ordinance, from September 15 to June 1, apartments where tenants do not control the heat must be kept at least 68°F from 8:30am to 10:30pm and at least 66°F from 10:30pm to 8:30am. A reading of 62°F at 9:00pm is 6°F below the required minimum.\n\nPlease restore heat to my apartment within 24 hours of receiving this notice and keep it at the required levels for the rest of the heat season.\n\nIf the heat is not restored, section 5-12-110(f) of the Residential Landlord and Tenant Ordinance allows a tenant, after written notice, to take steps such as buying reasonable amounts of heat and deducting the cost, withholding an amount of rent that reflects the reduced value of the apartment after 24 hours, or ending the lease if the problem lasts more than 72 hours. I would much rather the heat simply be fixed quickly. Thank you for your prompt attention to this.\n\nSincerely,\nSam Rivera\n777 S State St, Chicago, IL 60605\n312-555-0142\nsam@example.com",
+  "script_311": "Hi, I want to report inadequate heat in my apartment in Chicago. On December 11 at 9:00pm it was 62°F inside and the radiators were cold, and the building has shared heat that I don't control. The Heat Ordinance requires 68°F from 8:30am to 10:30pm between September 15 and June 1. Please send a Department of Buildings inspector. Can I have the service request number?",
   "next_steps": [
-    "Send the written notice to your landlord today and keep a copy, since the 24 and 72 hour periods start then.",
-    "Call 311 and send the city email, and write down the service request number.",
-    "Log the temperature 3 times a day, and call the Metropolitan Tenants Organization hotline before withholding any rent."
+    "Send the written notice to your landlord today, since the 24 and 72 hour periods start from it.",
+    "Call 311 and email the Department of Buildings, then save the service request number.",
+    "Log the temperature three times a day and call the Metropolitan Tenants Organization hotline before withholding any rent."
   ],
   "missing": [],
   "filing": {
@@ -113,11 +113,11 @@
       },
       {
         "label": "Address",
-        "value": "1234 W Sample St, Apt 2"
+        "value": "777 S State St, Chicago, IL 60605"
       },
       {
         "label": "What is happening",
-        "value": "Inside temperature: 62°F at 9:00pm. Legal minimum: 68°F (8:30am to 10:30pm)."
+        "value": "Inside temperature: 62°F at 9:00pm. Legal minimum: 68°F (8:30am to 10:30pm, September 15 to June 1)."
       },
       {
         "label": "Name",
@@ -129,7 +129,7 @@
       },
       {
         "label": "Landlord or manager",
-        "value": "Pat Morgan, pat@example.com, 900 W Sample Ave, Chicago, IL 60607"
+        "value": "Pat Morgan, pat@example.com, 121 N LaSalle St, Chicago, IL 60602"
       }
     ],
     "url_311": "https://311.chicago.gov/s/service-request?language=en_US",
@@ -144,8 +144,8 @@
       {
         "kind": "landlord",
         "to": "pat@example.com",
-        "subject": "Written notice: no heat, 1234 W Sample St, Apt 2",
-        "body": "Dear Pat Morgan,\n\nAttached is my written notice about the lack of heat in my apartment. On December 11 at 9:00 p.m. it was 62°F inside and the radiators were cold, which is below the 68°F the Chicago Heat Ordinance requires at that hour. Please restore the heat within 24 hours and let me know when someone will come to fix it.\n\nSincerely,\nSam Rivera\n1234 W Sample St, Apt 2\n312-555-0142\nsam@example.com",
+        "subject": "Written notice: no heat, 777 S State St, Chicago, IL 60605",
+        "body": "Dear Pat Morgan,\n\nAttached is my written notice that my apartment does not have adequate heat. On December 11 at 9:00pm it was 62°F inside and the radiators were cold. The Chicago Heat Ordinance requires at least 68°F during the day and 66°F at night from September 15 to June 1. Please restore the heat within 24 hours and let me know when someone will come to fix it.\n\nSincerely,\nSam Rivera\n777 S State St, Chicago, IL 60605\n312-555-0142\nsam@example.com",
         "attach": "notice",
         "note": "Also mail or hand-deliver a printed copy to the address in your lease. The ordinance describes notice that way.",
         "source_url": null
@@ -153,8 +153,8 @@
       {
         "kind": "city",
         "to": "dob-info@cityofchicago.org",
-        "subject": "No heat in an occupied apartment, 1234 W Sample St, Apt 2",
-        "body": "Dear Department of Buildings,\n\nMy apartment is not getting enough heat. On December 11, 2026, at 9:00 p.m., the indoor temperature was 62°F and the radiators were cold, below the 68°F required at that hour. The completed complaint sheet and the notice I am sending my landlord are attached, and I am also filing a complaint with 311. Please send an inspector to check the heat in my building.\n\nSincerely,\nSam Rivera\n1234 W Sample St, Apt 2\n312-555-0142\nsam@example.com",
+        "subject": "No heat in an occupied apartment, 777 S State St, Chicago, IL 60605",
+        "body": "Dear Department of Buildings,\n\nI am writing to report inadequate heat in my apartment. On December 11, 2026 at 9:00pm the indoor temperature was 62°F and the radiators were cold, below the 68°F required from 8:30am to 10:30pm during the September 15 to June 1 heat season. The completed complaint sheet and my notice to the landlord are attached, and I am sending my landlord written notice. I am also filing a complaint with 311. Please schedule an inspection of my building.\n\nSincerely,\nSam Rivera\n777 S State St, Chicago, IL 60605\n312-555-0142\nsam@example.com",
         "attach": "complaint",
         "note": "The city opens inspections through 311, not email. File with 311 too. This email puts your paperwork on record.",
         "source_url": "https://www.chicago.gov/content/city/en/depts/bldgs/provdrs/permits/alerts/2025/september/DOB-operations-FAQ.html"
@@ -211,14 +211,43 @@
     }
   ],
   "building": {
-    "address": "1234 W SAMPLE",
-    "total": 0,
-    "open": 0,
+    "address": "777 S STATE ST",
+    "total": 4,
+    "open": 1,
     "heat_related": 0,
-    "recent": [],
+    "recent": [
+      {
+        "date": "2024-01-18",
+        "status": "OPEN",
+        "description": "Provide and maintain every facility, piece of equipment, or utility in safe and sound working condition. (13-196-400, 13-196-440)",
+        "comments": "INTERIOR OF BUILDING - APTS IN TIER 1 /HEATING UNITS - NOT WORKING; OUT OF ORDER AT TIME OF INSPECTION. (14X-3-305.1, 14X-8-804.1 THRU 14X-8-804.4 AND 14X-8-804.5)",
+        "heat_related": false
+      },
+      {
+        "date": "2019-05-15",
+        "status": "COMPLIED",
+        "description": "Arrange mechanical ventilation or warm air heating system final inspection when work completed. (13-12-100, 13-176-310, 13-184-140)",
+        "comments": "18-28-106.1 INSPECTION REQUIRED ARRANGE FOR COMPLETE PERMIT INSPECTIONS",
+        "heat_related": false
+      },
+      {
+        "date": "2019-05-15",
+        "status": "COMPLIED",
+        "description": "Provide ventilation to insure minimum air quantities. (13-176-060, 13-176-070)",
+        "comments": "18-28-403 MECHANICAL VENTILATION PROVIDE VENTILATION TO INSURE MINIMUM AIR QUANTITIES",
+        "heat_related": false
+      },
+      {
+        "date": "2019-05-15",
+        "status": "COMPLIED",
+        "description": "Maintain mechanical ventilation system in good repair and operate to provide adequate ventilation during hours of occupancy. (13-176-300)",
+        "comments": "18-28-102 APPLICABILITY MAINTAIN MECHANICAL VENTILATION EQUIPMENT IN GOOD REPAIR",
+        "heat_related": false
+      }
+    ],
     "url": "https://data.cityofchicago.org/d/22u3-xenr"
   },
   "disclaimer": "Information and a draft, not legal advice.",
-  "generated_at": "2026-12-12T14:05:50.571033-06:00",
+  "generated_at": "2026-12-12T14:14:44.281999-06:00",
   "sources_read_at": null
 }

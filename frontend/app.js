@@ -160,8 +160,8 @@ function finishDetails(given) {
 $("details").addEventListener("submit", (e) => { e.preventDefault(); finishDetails(true); });
 $("skip").onclick = () => finishDetails(false);
 $("sample").onclick = () => {
-  const example = { tenant_name: "Sam Rivera", tenant_phone: "312-555-0142", tenant_email: "sam@example.com", address: "1234 W Sample St, Apt 2", rent: "1644",
-    landlord_name: "Pat Morgan", landlord_email: "pat@example.com", landlord_address: "900 W Sample Ave, Chicago, IL 60607", forwarding_address: "500 N Example Ave, Apt 7, Chicago, IL 60611" };
+  const example = { tenant_name: "Sam Rivera", tenant_phone: "312-555-0142", tenant_email: "sam@example.com", address: "777 S State St, Chicago, IL 60605", rent: "1644",
+    landlord_name: "Pat Morgan", landlord_email: "pat@example.com", landlord_address: "121 N LaSalle St, Chicago, IL 60602", forwarding_address: "400 S State St, Chicago, IL 60605" };
   for (const [id, v] of Object.entries(example)) $(id).value = v;
 };
 
@@ -242,7 +242,7 @@ function answer(r) {
       r.rule?.caveats.length ? el("ul", { className: "caveats" }, r.rule.caveats.map((c) => el("li", {}, c))) : null),
     ...[sources, payoff(r)].filter(Boolean),
     el("div", { className: "row main-actions" },
-      el("button", { type: "button", onclick: () => { tab("progress"); openStep("Send the notice"); } }, r.letter ? "Send my forms" : "See your steps"),
+      el("button", { type: "button", onclick: () => { tab("progress"); openStep("Send the notice"); } }, r.letter ? "Draft my forms" : "See your steps"),
       r.letter && r.filing ? pdfButton(r, "packet", "Download all forms (PDF)", "ghost") : null,
       el("button", { type: "button", className: "ghost", onclick: reset }, "Check something else")));
   $("answer").hidden = false;
@@ -467,10 +467,16 @@ function progress(r) {
   const detail = el("div", { className: "step" });
   let at = 0;
   for (const [i, s] of steps.entries()) {
-    s.done = false;
+    s.done = s.confirmed = false;   // done = ticked. confirmed = they pressed the button, which is what starts a legal clock
     s.dot = el("span", { className: "dot", "aria-hidden": "true" });
-    s.btn = el("button", { type: "button", onclick: () => { at = i; paint(); } }, s.dot, el("span", { className: "label" }, s.label));
+    s.btn = el("button", { type: "button", onclick: () => go(i) }, s.dot, el("span", { className: "label" }, s.label));
     s.li = el("li", {}, s.btn);
+  }
+  // Moving forward ticks every step before the one you open.
+  function go(i) {
+    for (const s of steps.slice(0, i)) s.done = true;
+    at = i;
+    paint();
   }
   function next() { return steps.findIndex((x, i) => i > at && !x.done) + 1 || steps.findIndex((x) => !x.done) + 1; }
   function paint() {
@@ -488,11 +494,12 @@ function progress(r) {
 
     const s = steps[at];
     s.refresh?.();
-    const go = next();
-    const actions = s.done
-      ? [go ? el("button", { type: "button", onclick: () => { at = go - 1; paint(); } }, `Next: ${steps[go - 1].label}`) : el("p", { className: "finished" }, "✓ All steps done. Keep copies of everything."),
-         el("button", { type: "button", className: "ghost", onclick: () => { s.done = false; s.onUndo?.(); paint(); } }, "Undo")]
-      : [el("button", { type: "button", onclick: () => { s.done = true; s.onDone?.(); paint(); } }, s.doneLabel)];
+    const to = next();
+    const actions = s.confirmed
+      ? [to ? el("button", { type: "button", onclick: () => go(to - 1) }, `Next: ${steps[to - 1].label}`) : el("p", { className: "finished" }, "✓ All steps done. Keep copies of everything."),
+         el("button", { type: "button", className: "ghost", onclick: () => { s.done = s.confirmed = false; s.onUndo?.(); paint(); } }, "Undo")]
+      : [el("button", { type: "button", onclick: () => { s.done = s.confirmed = true; s.onDone?.(); paint(); } }, s.doneLabel),
+         at + 1 < steps.length ? el("button", { type: "button", className: "ghost", onclick: () => go(at + 1) }, `Next: ${steps[at + 1].label}`) : null].filter(Boolean);
     detail.replaceChildren(el("p", { className: "kicker" }, `Step ${at + 1} of ${steps.length}`), el("h2", {}, s.title), ...s.node, el("div", { className: "row act" }, actions));
     fitAll();
   }
@@ -502,7 +509,7 @@ function progress(r) {
       el("div", { className: "head" }, el("span", {}, ISSUE[r.issue] || "Your issue"), steps.length ? pill : null),
       el("p", {}, r.headline),
       ...(steps.length ? [el("ol", { className: "stepper", "aria-label": "Steps to take" }, steps.map((s) => s.li)), detail] : [])));
-  openStep = (label) => { const i = steps.findIndex((s) => s.label === label); if (i >= 0) { at = i; paint(); } };
+  openStep = (label) => { const i = steps.findIndex((s) => s.label === label); if (i >= 0) go(i); };
   if (steps.length) paint();
 }
 

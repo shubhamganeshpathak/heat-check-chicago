@@ -24,11 +24,11 @@ NONPROFIT = ("tenants-rights.org", "illinoislegalaid.org", "lcbh.org", "renterve
 # One entry per specialist: searches to run, words that matter, and official pages to always read fresh.
 PLANS: dict[IssueId, dict] = {
     "heat": {
-        "queries": ["Chicago Heat Ordinance minimum temperature 68 degrees landlord fines",
+        "queries": ["Chicago Heat Ordinance September 15 to June 1 68 degrees 8:30 am to 10:30 pm 66 degrees overnight landlord fines",
                     "Chicago RLTO no heat tenant remedies written notice 24 hours 72 hours withhold rent"],
         "pages": ["https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
                   "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177"],
-        "keywords": ["68°f", "66°f", "64°f", "$500", "24 hours", "72 hours", "substitute housing", "written notice", "heat"],
+        "keywords": ["september 15", "june 1", "68°f", "66°f", "64°f", "$500", "24 hours", "72 hours", "substitute housing", "written notice", "heat"],
         "help": "warming centers and emergency heat help for Chicago renters",
     },
     "bed_bugs": {
