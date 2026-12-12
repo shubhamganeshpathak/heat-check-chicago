@@ -145,7 +145,7 @@ class BuildingRecord(BaseModel):
     total: int
     open: int
     heat_related: int
-    recent: list[BuildingViolation]     # newest first, max 5
+    recent: list[BuildingViolation]     # one per type, heat first, then newest; max 5
     url: str
 
 

@@ -1,17 +1,165 @@
-"""Tavily: sources, help list, citation check. OWNER: Person B. Spec: docs/PERSON_B_EVIDENCE.md"""
+"""Tavily: live legal sources, local help, and the citation check."""
 
 from __future__ import annotations
 
-from .models import Citation, DraftCitation, HelpResource, RoutePlan, Source
+import asyncio
+import re
+from functools import lru_cache
+from urllib.parse import urlparse
+
+from tavily import AsyncTavilyClient
+
+from .models import Citation, DraftCitation, HelpResource, IssueId, RoutePlan, Source
+
+MAX_CHARS = 9000
+OFFICIAL = ("chicago.gov", "codelibrary.amlegal.com")
+NONPROFIT = ("tenants-rights.org", "illinoislegalaid.org", "lcbh.org", "rentervention.com")
+
+# One entry per specialist: searches to run, words that matter, and official pages to always read fresh.
+PLANS: dict[IssueId, dict] = {
+    "heat": {
+        "queries": ["Chicago Heat Ordinance minimum temperature 68 degrees landlord fines",
+                    "Chicago RLTO no heat tenant remedies written notice 24 hours 72 hours withhold rent"],
+        "pages": ["https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
+                  "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177"],
+        "keywords": ["68°f", "66°f", "64°f", "$500", "24 hours", "72 hours", "substitute housing", "written notice", "heat"],
+        "help": "warming centers and emergency heat help for Chicago renters",
+    },
+    "bed_bugs": {
+        "queries": ["Chicago bed bug ordinance landlord 10 days pest management professional inspect apartment",
+                    "Chicago bed bugs tenant must notify landlord in writing within 5 days"],
+        "pages": ["https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2641796",
+                  "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2641824"],
+        "keywords": ["bed bug", "10 days", "5 days", "pest management professional", "notify"],
+        "help": "bed bug help for Chicago renters tenant hotline",
+    },
+}
+
+
+@lru_cache
+def _client() -> AsyncTavilyClient:
+    return AsyncTavilyClient()
+
+
+def _host(url: str) -> str:
+    return (urlparse(url).hostname or "").lower()
+
+
+def _on(url: str, domains: tuple[str, ...]) -> bool:
+    return any(_host(url) == d or _host(url).endswith("." + d) for d in domains)
+
+
+def tier(url: str) -> str:
+    return "official" if _on(url, OFFICIAL) else "nonprofit" if _on(url, NONPROFIT) else "other"
+
+
+def clean_title(title: str) -> str:
+    title = re.sub(r"^City of Chicago :: ", "", title).split(" | ")[0]
+    return re.sub(r"\s+[–-]\s+Metropolitan Tenants Organization(_\d+)?$", "", title).strip()[:100]
+
+
+def focus(text: str, keywords: list[str], limit: int = MAX_CHARS) -> str:
+    """Keep a long page's most relevant paragraphs, in order. Gaps are marked so quotes can't span them."""
+    if len(text) <= limit:
+        return text
+    paras = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
+    score = lambda p: sum(k in p.lower() for k in keywords) / (1 + len(p) / 2500)
+    keep, used = set(), 0
+    for i in sorted(range(len(paras)), key=lambda i: -score(paras[i])):
+        if used + len(paras[i]) <= limit and score(paras[i]) > 0:
+            keep.add(i)
+            used += len(paras[i])
+    out, last = [], None
+    for i in sorted(keep):
+        if last is not None and i != last + 1:
+            out.append("[...]")
+        out.append(paras[i])
+        last = i
+    return "\n\n".join(out) or text[:limit]
+
+
+def queries_for(issue: IssueId) -> list[str]:
+    return PLANS[issue]["queries"]
 
 
 async def gather_sources(plan: RoutePlan) -> list[Source]:
-    raise NotImplementedError("Person B: Tavily search + extract")
+    """Search live, then read the best pages in full. Official pages are always re-read, never cached."""
+    cfg, tavily = PLANS[plan.issue], _client()
+    searches = await asyncio.gather(
+        *(tavily.search(query=q, search_depth="advanced", max_results=5, include_domains=[*OFFICIAL, *NONPROFIT], timeout=20)
+          for q in cfg["queries"]),
+        return_exceptions=True,
+    )
+    hits: dict[str, dict] = {}
+    for found in searches:
+        if not isinstance(found, BaseException):
+            for r in found["results"]:
+                if r["url"] not in hits or r["score"] > hits[r["url"]]["score"]:
+                    hits[r["url"]] = r
+    ranked = sorted((u for u in hits if u.split("?")[0] not in cfg["pages"]), key=lambda u: -hits[u]["score"])
+    urls = cfg["pages"] + ranked[:3]
+    try:
+        pages = {r["url"]: r for r in (await tavily.extract(urls=urls, timeout=20))["results"]}
+    except Exception:
+        pages = {}   # fall back to the passages Search already returned
+
+    sources = []
+    for url in urls:
+        page, hit = pages.get(url, {}), hits.get(url, {})
+        text = page.get("raw_content") or hit.get("content")
+        if text:
+            title = page.get("title") or hit.get("title") or _host(url)
+            sources.append(Source(id=f"S{len(sources) + 1}", url=url, title=clean_title(title),
+                                  text=focus(text, cfg["keywords"]), tier=tier(url)))
+    if not sources:
+        raise RuntimeError("Tavily returned no usable sources")
+    return sources
+
+
+HOTLINES = [
+    HelpResource(name="Chicago 311", what="Report it to the city and ask for an inspection", phone="311", hours="Every day", url="https://311.chicago.gov"),
+    HelpResource(name="Metropolitan Tenants Organization", what="Free tenant hotline. Call before you withhold rent", phone="773-292-4988",
+                 hours="Monday to Friday, 1pm to 5pm", url="https://www.tenants-rights.org"),
+]
 
 
 async def find_help(plan: RoutePlan, zip_code: str | None) -> list[HelpResource]:
-    raise NotImplementedError("Person B: Tavily list of help resources")
+    """Hotlines we have checked, plus what Tavily finds now. Only the issue and ZIP leave the app."""
+    cfg = PLANS.get(plan.issue)
+    if not cfg:
+        return HOTLINES
+    where = f" near {zip_code}" if zip_code and re.fullmatch(r"\d{5}", zip_code) else ""
+    try:
+        found = await _client().search(query=cfg["help"] + where, search_depth="basic", max_results=6,
+                                       include_domains=[*OFFICIAL[:1], *NONPROFIT, "211metrochicago.org"], timeout=15)
+    except Exception:
+        return HOTLINES
+    extra, seen = [], set()
+    for r in found["results"]:
+        name = clean_title(r["title"])
+        if r["score"] < 0.4 or name.lower() in seen or r["url"].lower().endswith(".pdf"):
+            continue
+        seen.add(name.lower())
+        extra.append(HelpResource(name=name, what=f"Found on {_host(r['url']).removeprefix('www.')}", url=r["url"]))
+    return HOTLINES + extra[:3]
+
+
+# ---------- citation check ----------
+
+def normalize(text: str) -> str:
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)          # markdown links -> their text
+    text = text.translate(str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-", "‑": "-", "\xa0": " ", "­": ""}))
+    return re.sub(r"\s+", " ", re.sub(r"[*_#`>\\]", "", text)).strip().lower()
 
 
 def verify_citations(drafts: list[DraftCitation], sources: list[Source]) -> list[Citation]:
-    raise NotImplementedError("Person B: check each quote really appears in its source")
+    by_id = {s.id: s for s in sources}
+    out = []
+    for d in drafts:
+        source = by_id.get(d.source_id)
+        if not source:
+            continue
+        quote = normalize(d.quote).strip(" .\"'")
+        found = len(quote.split()) >= 4 and quote in normalize(source.text)
+        out.append(Citation(claim=d.claim, quote=d.quote, url=source.url, title=source.title, tier=source.tier, verified=found))
+    return out
