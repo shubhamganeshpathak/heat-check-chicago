@@ -20,6 +20,8 @@ uv run uvicorn backend.app:app --reload --port 8000
 
 Open http://localhost:8000. Mock mode needs no keys. For live mode, add both keys to `.env` and set `APP_MODE=live`.
 
+Test checklist: [docs/TESTING.md](docs/TESTING.md).
+
 ## Building it
 
 Start with [docs/PLAN.md](docs/PLAN.md), then your guide: [A: Orchestrator](docs/PERSON_A_ORCHESTRATOR.md), [B: Evidence](docs/PERSON_B_EVIDENCE.md), [C: Experience](docs/PERSON_C_EXPERIENCE.md). The story and the numbers: [docs/USER_STORY.md](docs/USER_STORY.md), [docs/IMPACT.md](docs/IMPACT.md). Legal facts and sources: [docs/LAW_FACTS.md](docs/LAW_FACTS.md).

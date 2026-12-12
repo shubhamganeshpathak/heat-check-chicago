@@ -269,7 +269,7 @@ function calculator(r) {
   paint();
   const city = r.rule.money.find((m) => m.paid_to === "city");
   return el("div", {}, el("h3", { style: "margin-top:44px" }, "If you have to stay somewhere else"),
-    el("div", { className: "calc" }, el("label", {}, "Monthly rent", rent), el("label", {}, "Nights without heat, after written notice: ", dayText, days)),
+    el("div", { className: "calc" }, el("label", {}, "Monthly rent", rent), el("label", {}, "Days without heat, after written notice: ", dayText, days)),
     total, el("div", { className: "money", style: "margin-top:12px" },
       el("div", {}, owed, el("strong", {}, "Rent you don't owe"), el("p", { className: "note" }, "For the days you're out. RLTO 5-12-110(f)(3).")),
       el("div", {}, recover, el("strong", {}, "Cost of the other place, at most"), el("p", { className: "note" }, "What you really paid, up to your rent for those days. Keep receipts.")),
