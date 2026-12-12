@@ -65,7 +65,7 @@ def test_bed_bugs(facts, verdict):
 def test_questions_are_never_repeated():
     plan = RoutePlan(issue="heat", reason="", facts=Facts(), missing=[])
     keys = [q.key for q in rules.questions(plan, set())]
-    assert keys == ["indoor_temp_f", "heating", "notice"]
+    assert keys == ["indoor_temp_f", "heating", "notice", "details"]
     assert rules.questions(plan, set(keys)) == []
 
 

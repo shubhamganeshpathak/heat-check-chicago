@@ -22,18 +22,23 @@
           <textarea id="problem" rows="2" maxlength="2000" placeholder="It's freezing in here and the radiators are cold"></textarea>
           <button id="send" type="submit">Check</button>
         </form>
-        <details id="extras">
-          <summary>Add your address, rent or language</summary>
+        <form id="details" hidden>
           <div class="fields">
-            <label>Address <input id="address" autocomplete="street-address" placeholder="500 E 33rd St"></label>
-            <label>ZIP <input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label>
-            <label>Monthly rent <input id="rent" inputmode="decimal" placeholder="1644"></label>
+            <label>Your name <input id="tenant_name" autocomplete="name" maxlength="120"></label>
+            <label>Your phone <input id="tenant_phone" type="tel" autocomplete="tel" maxlength="40"></label>
+            <label class="wide">Your address and unit <input id="address" autocomplete="street-address" maxlength="200" placeholder="500 E 33rd St, Apt 4"></label>
+            <label>Your email <input id="tenant_email" type="email" autocomplete="email" maxlength="200"></label>
+            <label>Monthly rent <input id="rent" inputmode="decimal" placeholder="Optional"></label>
+            <label>Landlord's name <input id="landlord_name" autocomplete="off" maxlength="120" placeholder="Person or company"></label>
+            <label>Landlord's email <input id="landlord_email" type="email" autocomplete="off" maxlength="200"></label>
+            <label class="wide">Landlord's address for notices <input id="landlord_address" autocomplete="off" maxlength="300" placeholder="Check your lease"></label>
             <label>Letter language
               <select id="language"><option value="en">English</option><option value="es">Español</option><option value="pl">Polski</option><option value="zh">中文</option></select>
             </label>
           </div>
-          <p class="note">Your address is used to look up city violation records and to fill in your letter.</p>
-        </details>
+          <p class="note">These details go into your forms. They're never sent to the AI or to web search. Your address is also used to look up city violation records.</p>
+          <div class="row"><button type="submit">Fill in my forms</button><button type="button" class="ghost" id="sample">Use example details</button></div>
+        </form>
       </section>
     </div>
 
@@ -87,7 +92,6 @@
   <p><b>Information and a draft, not legal advice.</b> Heat Check covers heat and bed bugs inside Chicago city limits. Repairs, deposits, rent increases, late fees and foreclosure are coming next.</p>
   <p>Built with Claude and Tavily.</p>
 </div></footer>
-<pre id="printable" aria-hidden="true"></pre>
 <script src="app.js"></script>
 </body>
 </html>

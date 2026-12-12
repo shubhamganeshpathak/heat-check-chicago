@@ -9,7 +9,8 @@
 | 0:18 | Live trace | "The orchestrator sees a heat problem. Tavily is reading the current Chicago ordinance, and we're checking the city's violation records for this building." |
 | 0:33 | Verdict card | "Yes. Chicago requires 68 until 10:30pm. Python made that call, not the model." |
 | 0:42 | Citations | "Each quote is matched against the page it came from." |
-| 0:50 | Clock and letter | "24 hours after written notice I can withhold part of my rent. After 72 I can leave the lease. Here is the letter." |
+| 0:50 | Filled forms and emails | "It didn't give me homework. It filled in the notice and the city complaint, found the city's address, and wrote both emails. One click, and I have the PDF." Open the PDF |
+| 1:00 | Clock | "24 hours after I send it, I can withhold part of my rent. After 72, I can leave the lease." |
 | 1:05 | After panel | "Before: cold, and full rent paid. After: a dated notice, a running clock, and the amount the law lets me claim." |
 | 1:15 | Type "bed bugs" | "Same box, different specialist, different law." |
 | 1:25 | Menu | "A renter in Evanston lives under different rules. This one is for Chicago." |

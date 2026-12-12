@@ -3,6 +3,8 @@
 POST /api/check  -> newline-delimited JSON: Step lines, then {"type":"report","report":{...}}
                     or {"type":"error","message":"..."}
 GET  /api/impact -> live citywide heat totals for the before/after panel (works without keys)
+POST /api/files/{notice|complaint|packet}.pdf -> the filled forms
+POST /api/files/email.eml -> an email draft with its form attached
 GET  /api/saved  -> the saved real run used as the demo fallback (404 until one is saved)
 """
 
@@ -16,11 +18,11 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import city_data, orchestrator
-from .models import CheckRequest, Impact, Report, Step
+from . import city_data, documents, orchestrator
+from .models import CheckRequest, FileRequest, Impact, Report, Step
 
 load_dotenv()
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,6 +81,22 @@ async def saved() -> Report:
     report = Report.model_validate_json(SAVED.read_text())
     report.mode = "saved"
     return report
+
+
+def _download(data: bytes, media: str, name: str) -> Response:
+    return Response(data, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
+
+
+@app.post("/api/files/email.eml")
+def email_file(req: FileRequest) -> Response:
+    if not req.email:
+        raise HTTPException(422, "No email to build")
+    return _download(documents.email_file(req), "message/rfc822", f"email-to-{req.email.kind}.eml")
+
+
+@app.post("/api/files/{kind}.pdf")
+def pdf_file(kind: documents.Kind, req: FileRequest) -> Response:
+    return _download(documents.pdf(kind, req), "application/pdf", documents.FILENAMES[kind])
 
 
 app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="frontend")

@@ -37,7 +37,7 @@ const EXAMPLES = [
   ["62° at 9pm, cold radiators", "It's 62 degrees in my apartment at 9pm and the radiators are cold. Is my landlord breaking the law?"],
   ["Bed bugs in my bedroom", "I found bed bugs in my bedroom. What does my landlord have to do?"],
 ];
-const state = { problem: "", answers: [], queue: [], busy: false, started: 0, trace: null, waiting: {} };
+const state = { problem: "", answers: [], queue: [], busy: false, started: 0, trace: null, waiting: {}, details: null };
 
 function say(text, me) {
   const node = el("div", { className: me ? "msg me" : "msg" }, text);
@@ -57,7 +57,8 @@ function examples() {
   chips(EXAMPLES.map(([label, text]) => [label, () => submit(text)]));
 }
 function reset() {
-  Object.assign(state, { problem: "", answers: [], queue: [], trace: null, waiting: {} });
+  Object.assign(state, { problem: "", answers: [], queue: [], trace: null, waiting: {}, details: null });
+  hideDetails();
   $("log").replaceChildren();
   $("report").hidden = true;
   $("report").replaceChildren();
@@ -72,6 +73,7 @@ function askNext() {
   if (!q) return check();
   setBusy(false);
   say(q.text);
+  if (q.key === "details") return showDetails();
   $("problem").placeholder = "Type your answer";
   $("send").textContent = "Reply";
   chips([...q.options.map((o) => [o, () => submit(o)]), ["Skip", () => submit("")]]);
@@ -96,6 +98,38 @@ function submit(raw) {
 }
 $("composer").addEventListener("submit", (e) => { e.preventDefault(); submit($("problem").value); });
 $("problem").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit($("problem").value); } });
+
+// ---------- who the forms are from and to ----------
+const DETAILS = ["tenant_name", "tenant_phone", "tenant_email", "landlord_name", "landlord_email", "landlord_address"];
+function showDetails() {
+  chips([["Skip, leave blanks", () => finishDetails(false)]]);
+  $("details").hidden = false;
+  $("composer").hidden = true;
+  document.querySelector(".chat").classList.add("filling");
+  $("log").scrollTop = $("log").scrollHeight;
+  $("details").scrollTop = 0;
+  $("tenant_name").focus();
+}
+function hideDetails() {
+  $("details").hidden = true;
+  $("composer").hidden = false;
+  document.querySelector(".chat").classList.remove("filling");
+}
+function finishDetails(given) {
+  const q = state.queue.shift();
+  hideDetails();
+  chips([]);
+  say(given ? "Here are my details." : "Skip", true);
+  state.details = given ? Object.fromEntries(DETAILS.map((k) => [k, $(k).value.trim()])) : null;
+  state.answers.push({ key: "details", question: q.text, answer: given ? "given" : "" });
+  askNext();
+}
+$("details").addEventListener("submit", (e) => { e.preventDefault(); finishDetails(true); });
+$("sample").onclick = () => {
+  const example = { tenant_name: "Sam Rivera", tenant_phone: "312-555-0142", tenant_email: "sam@example.com", address: "1234 W Sample St, Apt 2", rent: "1644",
+    landlord_name: "Pat Morgan", landlord_email: "pat@example.com", landlord_address: "900 W Sample Ave, Chicago, IL 60607" };
+  for (const [id, v] of Object.entries(example)) $(id).value = v;
+};
 
 // ---------- live trace ----------
 function step(s) {
@@ -148,7 +182,7 @@ function check() {
   const rent = parseFloat($("rent").value.replace(/[$,\s]/g, ""));
   runCheck({
     problem: state.problem, answers: state.answers, language: $("language").value,
-    address: $("address").value.trim() || null, zip: $("zip").value.trim() || null, monthly_rent: rent > 0 ? rent : null,
+    details: state.details, address: (state.details && $("address").value.trim()) || null, zip: ($("address").value.match(/\b606\d\d\b/) || [null])[0], monthly_rent: rent > 0 ? rent : null,
   }, {
     step,
     questions: (qs) => { state.queue = qs; askNext(); },
@@ -213,22 +247,72 @@ function calendar(rows) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+// ---------- files ----------
+async function download(button, path, body, name) {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Preparing";
+  try {
+    const res = await fetch("/api/files/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(res.status);
+    const url = URL.createObjectURL(await res.blob());
+    el("a", { href: url, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    button.textContent = label;
+  } catch {
+    button.textContent = "That didn't work. Try again";
+    setTimeout(() => (button.textContent = label), 3000);
+  }
+  button.disabled = false;
+}
+
 function fileBand(r) {
-  if (!r.letter) return null;
-  const letter = el("textarea", { id: "letter", value: r.letter, spellcheck: false });
-  const copyLetter = el("button", { type: "button", onclick: () => copy(copyLetter, letter.value) }, "Copy letter");
-  const print = el("button", { type: "button", className: "ghost", onclick: () => { $("printable").textContent = letter.value; window.print(); } }, "Print");
-  const mail = el("button", { type: "button", className: "ghost", onclick: () => { location.href = `mailto:?subject=${encodeURIComponent("Written notice about my apartment")}&body=${encodeURIComponent(letter.value)}`; } }, "Open in email");
   const f = r.filing;
-  const answers = f && f.form_311.map((x) => `${x.label}: ${x.value}`).join("\n") + `\n\n${r.script_311}`;
-  const copy311 = el("button", { type: "button", onclick: () => copy(copy311, answers) }, "Copy 311 answers");
-  return band("file", el("h2", {}, "Ready to file"), el("p", { className: "lead" }, "Nothing is sent for you. Check it, fill in the [brackets], and send it yourself."),
-    el("div", { className: "two" },
-      el("div", {}, el("h3", {}, el("label", { htmlFor: "letter" }, "1. Letter to your landlord")), letter, el("div", { className: "row" }, copyLetter, print, mail), f ? el("p", { className: "note", style: "margin-top:12px" }, f.deliver_notice) : null),
-      f ? el("div", { className: "stack" },
-        el("div", {}, el("h3", {}, "2. City complaint"), el("dl", {}, f.form_311.map((x) => el("div", {}, el("dt", {}, x.label), el("dd", {}, x.value))), el("div", {}, el("dt", {}, "If you call 311, say"), el("dd", {}, r.script_311))),
-          el("div", { className: "row" }, copy311, Object.assign(link(f.url_311, "Open 311"), { className: "btn ghost" }))),
-        el("div", {}, el("h3", {}, "3. Evidence to keep"), el("ul", { className: "check" }, f.evidence.map((x) => el("li", {}, el("label", {}, el("input", { type: "checkbox" }), el("span", {}, x))))))) : null));
+  if (!r.letter || !f) return null;
+  const letter = el("textarea", { id: "letter", value: r.letter, spellcheck: false });
+  const body = (email) => ({ letter: letter.value, issue: r.issue, filing: f, script_311: r.script_311, reading: r.rule?.actual || "", citations: r.citations, email });
+  const pdf = (kind, name, label, cls) => { const b = el("button", { type: "button", className: cls || "" }, label); b.onclick = () => download(b, `${kind}.pdf`, body(null), name); return b; };
+  const NAMES = { notice: "notice-to-landlord.pdf", complaint: "city-complaint.pdf" };
+
+  const mails = f.emails.map((m) => {
+    const id = "mail-" + m.kind;
+    const to = el("input", { id: id + "-to", type: "email", value: m.to, placeholder: m.kind === "landlord" ? "Your landlord's email" : "", readOnly: m.kind === "city" });
+    const subject = el("input", { id: id + "-subject", value: m.subject });
+    const text = el("textarea", { id: id + "-body", value: m.body });
+    const now = () => ({ ...m, to: to.value.trim(), subject: subject.value, body: text.value });
+    const ready = () => { if (to.value.trim() && to.checkValidity()) return true; to.focus(); to.reportValidity(); return false; };
+    const file = el("button", { type: "button" }, "Get email with form attached");
+    file.onclick = () => download(file, "email.eml", body(now()), `email-to-${m.kind}.eml`);
+    const open = el("button", { type: "button", className: "ghost" }, "Write it in my mail app");
+    open.onclick = async () => {
+      if (!ready()) return;
+      await download(open, `${m.attach}.pdf`, body(null), NAMES[m.attach]);
+      location.href = `mailto:${encodeURIComponent(to.value.trim())}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(text.value)}`;
+    };
+    return el("div", { className: "mail" }, el("h3", {}, m.kind === "landlord" ? "Email to your landlord" : "Email to the city"),
+      el("label", {}, "To", to), el("label", {}, "Subject", subject), el("label", {}, "Message", text),
+      el("p", { className: "clip" }, "Attached: ", pdf(m.attach, NAMES[m.attach], NAMES[m.attach])),
+      el("div", { className: "row", style: "margin-top:0" }, file, open),
+      el("p", { className: "note" }, m.note, m.source_url ? [" Address found on ", link(m.source_url, host(m.source_url)), "."] : null));
+  });
+
+  const answers = f.form_311.map((x) => `${x.label}: ${x.value}`).join("\n") + `\n\n${r.script_311}`;
+  const copy311 = el("button", { type: "button", onclick: () => copy(copy311, answers) }, "Copy all answers");
+  const copyLetter = el("button", { type: "button", className: "ghost", onclick: () => copy(copyLetter, letter.value) }, "Copy text");
+  const blanks = /\[[^\]]+\]/.test(r.letter);
+  return band("file",
+    el("div", { className: "ready" }, el("div", {}, el("h2", {}, "Your forms are filled in"), el("p", { className: "lead", style: "margin-top:8px" }, blanks ? "A few [blanks] are left because we didn't have those details. You can type them in below." : "Read them, sign the letter, and send. Nothing goes out until you send it.")),
+      pdf("packet", "heat-check-forms.pdf", "Download all forms (PDF)", "btnbig")),
+    el("div", { className: "mails" }, mails),
+    el("p", { className: "note", style: "margin-top:14px" }, "“Get email with form attached” opens as a draft in Apple Mail or Outlook. Using Gmail? Choose “Write it in my mail app”, or copy the text and attach the PDF."),
+    el("div", { className: "two sub" },
+      el("div", {}, el("h3", {}, el("label", { htmlFor: "letter" }, "Notice to your landlord")), letter,
+        el("div", { className: "row" }, pdf("notice", NAMES.notice, "Download notice (PDF)"), copyLetter), el("p", { className: "note", style: "margin-top:12px" }, f.deliver_notice)),
+      el("div", { className: "stack" },
+        el("div", {}, el("h3", {}, "311 complaint"), el("dl", {}, f.form_311.map((x) => el("div", {}, el("dt", {}, x.label), el("dd", {}, x.value)))),
+          el("div", { className: "row" }, copy311, Object.assign(link(f.url_311, "Open 311 to file"), { className: "btn ghost" })),
+          el("p", { className: "note", style: "margin-top:12px" }, "311 is the city's official way to open an inspection. Paste these in, or read them out when you call.")),
+        f.forms.length ? el("div", {}, el("h3", {}, "Published forms the agent found"), el("ul", { className: "found" }, f.forms.map((x) => el("li", {}, link(x.url, x.name), ` (${x.publisher})`)))) : null)));
 }
 
 function quotesBand(r) {
@@ -246,7 +330,7 @@ function impactBand(r, seconds) {
   return band("", el("h2", {}, "Before and after"), el("div", { className: "compare" },
     el("div", { className: "was" }, el("h3", {}, "Before"), el("ul", {}, (heat ? ["Cold, and not sure it's illegal", "Maybe a 311 call", "No written notice, so no clock", "Full rent paid"] : ["Not sure who pays", "A phone call, nothing in writing", "The landlord's 10 days never start", "It spreads to the units next door"]).map((t) => el("li", {}, t)))),
     el("div", { className: "now" }, el("h3", {}, seconds ? `After ${Math.round(seconds)} seconds` : "After"), el("ul", {}, [
-      heat ? `The rule: ${r.rule.required}` : r.rule.required, `${ok} quotes checked against the source`, "A dated letter, ready to send", heat ? "24 and 72 hour rights, ready to start" : "Both deadlines, on the calendar"].map((t) => el("li", {}, t))))),
+      heat ? `The rule: ${r.rule.required}` : r.rule.required, `${ok} quotes checked against the source`, "Forms and emails, filled in and ready to send", heat ? "24 and 72 hour rights, ready to start" : "Both deadlines, on the calendar"].map((t) => el("li", {}, t))))),
     heat && r.verdict === "violation" && r.rule.clock.length ? calculator(r) : null);
 }
 
@@ -292,8 +376,7 @@ function show(r, seconds) {
   $("report").replaceChildren(...[
     r.mode === "live" ? null : el("p", { className: "flag" }, r.mode === "saved" ? `Saved run from ${when(new Date(r.generated_at))}. Not live.` : "Sample data, not a real check."),
     verdictBand(r),
-    r.next_steps.length ? band("", el("h2", {}, "Do this next"), el("ol", { className: "steps" }, r.next_steps.map((s) => el("li", {}, s)))) : null,
-    clockBand(r), fileBand(r), quotesBand(r), impactBand(r, seconds), buildingBand(r),
+    fileBand(r), clockBand(r), quotesBand(r), impactBand(r, seconds), buildingBand(r),
     band("help", el("h2", {}, "People who can help"), el("ul", {}, r.help.map((h) => el("li", {}, h.phone ? el("a", { className: "tel", href: "tel:" + h.phone.replace(/[^\d]/g, "") }, h.phone) : null, el("strong", {}, link(h.url, h.name)), el("p", {}, h.what), h.hours ? el("p", { className: "note" }, h.hours) : null))), el("div", { className: "row" }, again)),
   ].filter(Boolean));
   $("report").hidden = false;

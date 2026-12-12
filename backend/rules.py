@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from .models import ClockItem, Facts, FilingPacket, FormField, MoneyItem, Question, RoutePlan, RuleResult
+from .models import ClockItem, Details, EmailDraft, Facts, FormRef, FilingPacket, FormField, MoneyItem, Question, RoutePlan, RuleResult, VerdictDraft
 
 CHICAGO = ZoneInfo("America/Chicago")
 RLTO_F = "RLTO 5-12-110(f)"
@@ -74,7 +74,9 @@ def questions(plan: RoutePlan, answered: set[str]) -> list[Question]:
             ask.append(Question(key="first_noticed", text="When did you first notice them?", options=["Today", "Yesterday", "About a week ago"]))
         if f.notice_given is None and f.notice_sent_at is None:
             ask.append(notice)
-    return [q for q in ask if q.key not in answered][:3]
+    if plan.issue in ("heat", "bed_bugs"):
+        ask.append(Question(key="details", text="Last thing. I'll fill in the forms and write the emails for you. Who are they from, and who do they go to?"))
+    return [q for q in ask if q.key not in answered]
 
 
 # ---------- heat ----------
@@ -206,7 +208,60 @@ def evaluate(plan: RoutePlan, now: datetime) -> RuleResult | None:
 
 # ---------- filing packet ----------
 
-def filing(plan: RoutePlan, rule: RuleResult, address: str | None) -> FilingPacket:
+WORDS = {   # greeting, unknown landlord, subject line word, closing
+    "en": ("Dear", "Landlord", "Re", "Sincerely"),
+    "es": ("Estimado/a", "propietario/a", "Asunto", "Atentamente"),
+    "pl": ("Szanowni Państwo", "", "Dotyczy", "Z poważaniem"),
+    "zh": ("尊敬的", "房东", "事由", "此致"),
+}
+SUBJECTS = {
+    "heat": {"en": "Written notice: no heat", "es": "Aviso por escrito: falta de calefacción", "pl": "Pisemne zawiadomienie: brak ogrzewania", "zh": "书面通知：没有暖气"},
+    "bed_bugs": {"en": "Written notice: bed bugs", "es": "Aviso por escrito: chinches", "pl": "Pisemne zawiadomienie: pluskwy", "zh": "书面通知：臭虫"},
+}
+REQUESTS = {   # subject when there is nothing to enforce
+    "en": "A question about my apartment", "es": "Una pregunta sobre mi apartamento", "pl": "Pytanie w sprawie mieszkania", "zh": "关于我的公寓"}
+
+
+def one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def subject_for(issue: str, language: str, rule: RuleResult, address: str | None) -> str:
+    base = REQUESTS[language] if rule.verdict == "no_violation" else SUBJECTS[issue][language]
+    return f"{base}, {one_line(address)}" if address else base
+
+
+def wrap(body: str, name: str, d: Details, address: str | None, language: str) -> str:
+    """Greeting, body, signature. Personal details are added here, not by the model."""
+    hello, unknown, _, bye = WORDS[language]
+    greeting = f"{hello} {name or unknown}".strip()
+    contact = [x for x in (d.tenant_name or "[Your name]", address or "[Your address and unit]", d.tenant_phone, d.tenant_email) if x]
+    return f"{greeting},\n\n{body.strip()}\n\n{bye},\n" + "\n".join(contact)
+
+
+def letter(body: str, issue: str, rule: RuleResult, d: Details, address: str | None, language: str, now: datetime) -> str:
+    day = f"{now:%Y-%m-%d}" if language != "en" else f"{now:%B} {now.day}, {now.year}"
+    to = [x for x in (d.landlord_name or "[Landlord's name]", d.landlord_address) if x]
+    return "\n".join([day, "", *to, "", f"{WORDS[language][2]}: {subject_for(issue, language, rule, address)}", "",
+                      wrap(body, d.landlord_name, d, address, language)])
+
+
+def emails(plan: RoutePlan, rule: RuleResult, draft: VerdictDraft, d: Details, address: str | None, language: str,
+           city: tuple[str, str] | None) -> list[EmailDraft]:
+    """Two drafts with the forms attached. The city address is offered only if it was found on a city page just now."""
+    out = [EmailDraft(kind="landlord", to=d.landlord_email, subject=subject_for(plan.issue, language, rule, address), attach="notice",
+                      body=wrap(draft.email_landlord, d.landlord_name, d, address, language),
+                      note="Also mail or hand-deliver a printed copy to the address in your lease. The ordinance describes notice that way.")]
+    if city and rule.verdict != "no_violation":
+        what = "No heat" if plan.issue == "heat" else "Bed bugs"
+        out.append(EmailDraft(kind="city", to=city[0], source_url=city[1], attach="complaint",
+                              subject=f"{what} in an occupied apartment" + (f", {one_line(address)}" if address else ""),
+                              body=wrap(draft.email_city, "Department of Buildings", d, address, "en"),
+                              note="The city opens inspections through 311, not email. File with 311 too. This email puts your paperwork on record."))
+    return out
+
+
+def filing(plan: RoutePlan, rule: RuleResult, address: str | None, d: Details, drafts: list[EmailDraft], forms: list[FormRef]) -> FilingPacket:
     if plan.issue == "heat":
         kind = "No heat"
         what = f"Inside temperature: {rule.actual}. Legal minimum: {rule.required}."
@@ -225,6 +280,8 @@ def filing(plan: RoutePlan, rule: RuleResult, address: str | None) -> FilingPack
         form_311=[FormField(label="Request type", value=kind),
                   FormField(label="Address", value=address or "[your address and unit]"),
                   FormField(label="What is happening", value=what),
-                  FormField(label="Reaching you", value="[your phone number, so the inspector can get in]")],
-        url_311=URL_311, evidence=evidence,
+                  FormField(label="Name", value=d.tenant_name or "[your name]"),
+                  FormField(label="Phone, so the inspector can get in", value=d.tenant_phone or "[your phone number]"),
+                  FormField(label="Landlord or manager", value=", ".join(x for x in (d.landlord_name, d.landlord_email, d.landlord_address) if x) or "[if you know]")],
+        url_311=URL_311, evidence=evidence, emails=drafts, forms=forms,
     )

@@ -26,10 +26,21 @@ class Answer(BaseModel):
     answer: str = Field(max_length=500)
 
 
+class Details(BaseModel):
+    """Who the forms are from and to. Filled into documents by our own code. Never sent to Claude or Tavily."""
+    tenant_name: str = Field(default="", max_length=120)
+    tenant_phone: str = Field(default="", max_length=40)
+    tenant_email: str = Field(default="", max_length=200)
+    landlord_name: str = Field(default="", max_length=120)
+    landlord_email: str = Field(default="", max_length=200)
+    landlord_address: str = Field(default="", max_length=300)
+
+
 class CheckRequest(BaseModel):
     """What the browser POSTs to /api/check. Only `problem` is required."""
     problem: str = Field(min_length=3, max_length=2000)
-    address: str | None = None          # sent ONLY to the city data portal, never to Tavily
+    address: str | None = Field(default=None, max_length=200)   # goes ONLY to the city data portal and the forms
+    details: Details | None = None
     zip: str | None = None
     monthly_rent: float | None = Field(default=None, gt=0, le=100_000)
     answers: list[Answer] = Field(default=[], max_length=6)   # sent back after a Question event
@@ -110,7 +121,9 @@ class VerdictDraft(BaseModel):
     headline: str
     summary: str
     citations: list[DraftCitation]
-    letter: str
+    letter_body: str                    # paragraphs only; our code adds names, addresses, greeting, signature
+    email_landlord: str                 # same: body only
+    email_city: str                     # same: body only, in English
     script_311: str
     next_steps: list[str]
 
@@ -167,12 +180,31 @@ class FormField(BaseModel):
     value: str
 
 
+class EmailDraft(BaseModel):
+    kind: Literal["landlord", "city"]
+    to: str                             # empty when the tenant gave no address
+    subject: str
+    body: str
+    attach: Literal["notice", "complaint"]
+    note: str
+    source_url: str | None = None       # the page where we found a government address
+
+
+class FormRef(BaseModel):
+    """A published form or instruction page the agent found and read."""
+    name: str
+    publisher: str
+    url: str
+
+
 class FilingPacket(BaseModel):
     """Everything needed to file. The tenant sends it; the app never does."""
     deliver_notice: str                 # how the code says written notice must reach the landlord
     form_311: list[FormField]           # answers to copy into the 311 request
     url_311: str
     evidence: list[str]                 # checklist
+    emails: list[EmailDraft] = []
+    forms: list[FormRef] = []
 
 
 class Report(BaseModel):
@@ -209,10 +241,21 @@ class Questions(BaseModel):
     questions: list[Question]
 
 
+class FileRequest(BaseModel):
+    """What the browser sends to get a PDF or an email file. Nothing is stored."""
+    letter: str = Field(max_length=12_000)
+    issue: IssueId
+    filing: FilingPacket
+    script_311: str = Field(default="", max_length=4000)
+    reading: str = Field(default="", max_length=200)
+    citations: list[Citation] = Field(default=[], max_length=10)
+    email: EmailDraft | None = None
+
+
 class Step(BaseModel):
     """Progress event. The UI shows these as the live agent trace."""
     type: Literal["step"] = "step"
-    agent: Literal["orchestrator", "evidence", "rules", "building", "help", "specialist", "citations"]
+    agent: Literal["orchestrator", "evidence", "rules", "building", "help", "specialist", "citations", "forms"]
     status: Literal["start", "done", "error"]
     message: str                        # "Searching chicago.gov for the heat ordinance"
     detail: list[str] = []              # e.g. the queries run or the URLs read

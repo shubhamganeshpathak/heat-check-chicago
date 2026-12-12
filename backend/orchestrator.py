@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from datetime import datetime
 
 from . import city_data, evidence, llm, rules
-from .models import CheckRequest, Questions, Report, RoutePlan, Step
+from .models import CheckRequest, Details, Questions, Report, RoutePlan, Step
 from .rules import CHICAGO
 
 ISSUE_NAMES = {"heat": "Not enough heat", "bed_bugs": "Bed bugs", "hot_water": "No hot water", "repairs": "Repairs", "deposit": "Security deposit",
@@ -51,10 +51,11 @@ async def run(req: CheckRequest) -> AsyncIterator[Step | Questions | Report]:
         return
 
     yield Step(agent="evidence", status="start", message="Tavily is searching for the current Chicago rules", detail=evidence.queries_for(plan.issue))
-    (sources, read_at), (help_list, help_err), (building, building_err) = await asyncio.gather(
+    (sources, read_at), (help_list, help_err), (building, building_err), ((city, forms), _) = await asyncio.gather(
         evidence.gather_sources(plan),
         _optional(evidence.find_help(plan, req.zip), evidence.HOTLINES),
         _optional(city_data.building_record(req.address), None),
+        _optional(evidence.find_filing(plan.issue), (None, [])),
     )
     yield Step(agent="evidence", status="done", message=f"Tavily isn't answering. Using {len(sources)} pages it read earlier" if read_at else f"Tavily read {len(sources)} pages", detail=[s.url for s in sources])
     if not help_err:
@@ -65,21 +66,27 @@ async def run(req: CheckRequest) -> AsyncIterator[Step | Questions | Report]:
                    else "Couldn't match that address. Try it like 500 E 33rd St" if building is None
                    else f"{building.total} violations on record at {building.address}")
 
+    if city or forms:
+        yield Step(agent="forms", status="done", message=f"Found {len(forms)} published notice forms" + (f" and the city's address, {city[0]}" if city else ""),
+                   detail=[f.url for f in forms] + ([city[1]] if city else []))
+
     rule = rules.evaluate(plan, now)
     yield Step(agent="rules", status="done", message=f"{rule.actual}. Required: {rule.required}")
 
-    yield Step(agent="specialist", status="start", message="Claude is writing your verdict and letter")
+    yield Step(agent="specialist", status="start", message="Claude is writing your notice and emails")
     draft = await llm.write_verdict(req, plan, rule, sources, building, now)
-    yield Step(agent="specialist", status="done", message="Verdict and letter ready")
+    yield Step(agent="specialist", status="done", message="Notice and emails written. Your details filled in")
 
     citations = evidence.verify_citations(draft.citations, sources)
     ok = sum(c.verified for c in citations)
     yield Step(agent="citations", status="done", message=f"{ok} of {len(citations)} quotes found word for word in their source")
 
+    who = req.details or Details()
+    drafts = rules.emails(plan, rule, draft, who, req.address, req.language, city)
     yield Report(
         mode="live", issue=plan.issue, verdict=rule.verdict,   # Python outranks the model
         headline=draft.headline, summary=draft.summary, rule=rule, citations=citations,
-        letter=draft.letter, script_311=draft.script_311, next_steps=draft.next_steps, missing=[],
-        filing=rules.filing(plan, rule, req.address), help=help_list, building=building, generated_at=now.isoformat(),
+        letter=rules.letter(draft.letter_body, plan.issue, rule, who, req.address, req.language, now), script_311=draft.script_311, next_steps=draft.next_steps, missing=[],
+        filing=rules.filing(plan, rule, req.address, who, drafts, forms), help=help_list, building=building, generated_at=now.isoformat(),
         sources_read_at=read_at,
     )

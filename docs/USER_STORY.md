@@ -24,6 +24,8 @@ A renter in a building with radiators. It's December, 9pm, 62°F inside. They th
 
 $1,644 is Chicago's median rent (2025 census estimate). $548 is 10 x $1,644 / 30. It is an example, not a measured result.
 
+**What the agent does for them, with no homework:** asks three or four questions, finds the rule, finds the city's address and published notice forms, fills in a notice and a city complaint, and writes both emails with the forms attached. The tenant reads, signs and sends.
+
 ## The numbers
 
 **Use these first**

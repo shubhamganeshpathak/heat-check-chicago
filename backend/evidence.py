@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 from tavily import AsyncTavilyClient
 
-from .models import Citation, DraftCitation, HelpResource, IssueId, RoutePlan, Source
+from .models import Citation, DraftCitation, FormRef, HelpResource, IssueId, RoutePlan, Source
 
 log = logging.getLogger("heatcheck")
 CACHE = Path(__file__).resolve().parent.parent / ".cache"
@@ -140,6 +140,33 @@ async def _live_sources(plan: RoutePlan) -> list[Source]:
     if not sources:
         raise RuntimeError("Tavily returned no usable sources")
     return sources
+
+
+CITY_CONTACT_PAGE = "https://www.chicago.gov/content/city/en/depts/bldgs/provdrs/permits/alerts/2025/september/DOB-operations-FAQ.html"
+FORM_QUERIES = {"heat": "heat essential services 24 hour notice landlord sample letter", "bed_bugs": "bed bug notification sample letter landlord"}
+
+
+async def find_filing(issue: IssueId) -> tuple[tuple[str, str] | None, list[FormRef]]:
+    """Look up where to send things, live: the Buildings Department's address, and published notice forms.
+    An address is returned only if it is printed on the city's own page right now. Never from memory."""
+    tavily = _client()
+    page, found = await asyncio.gather(
+        tavily.extract(urls=[CITY_CONTACT_PAGE], timeout=15),
+        tavily.search(query=FORM_QUERIES[issue], search_depth="advanced", max_results=6, include_domains=list(NONPROFIT), timeout=12),
+        return_exceptions=True,
+    )
+    city = None
+    if not isinstance(page, BaseException):
+        for result in page["results"]:
+            match = re.search(r"general questions[^@]{0,60}?\b([\w.+-]+@cityofchicago\.org)", result["raw_content"], re.I)
+            if match and tier(result["url"]) == "official":
+                city = (match.group(1), result["url"])
+    forms = []
+    if not isinstance(found, BaseException):
+        for r in found["results"]:
+            if re.search(r"sample|letter|notice|notify", r["title"], re.I) and r["score"] >= 0.45 and "/category/" not in r["url"]:
+                forms.append(FormRef(name=clean_title(r["title"]), publisher=_host(r["url"]).removeprefix("www."), url=r["url"]))
+    return city, forms[:3]
 
 
 HOTLINES = [

@@ -2,8 +2,8 @@
   "mode": "live",
   "issue": "heat",
   "verdict": "violation",
-  "headline": "Yes. 62°F at 9pm is below Chicago's 68°F minimum.",
-  "summary": "Your landlord must keep your apartment at least 68°F from 8:30 a.m. to 10:30 p.m., and 62°F at 9:00 p.m. is 6°F too cold. Send your landlord a written notice today, because the 24 and 72 hour clocks for your rights only start once they get it.",
+  "headline": "Yes, 62°F at 9 p.m. breaks Chicago's heat rule.",
+  "summary": "Your landlord must keep your apartment at 68°F or warmer from 8:30 a.m. to 10:30 p.m., and you measured 62°F at 9:00 p.m. on December 11. Send your landlord the written notice today, because your 24 and 72 hour timelines only start once they get it.",
   "rule": {
     "verdict": "violation",
     "required": "68°F (8:30am to 10:30pm)",
@@ -41,15 +41,15 @@
   },
   "citations": [
     {
-      "claim": "The daytime minimum for shared heat is 68°F.",
-      "quote": "the indoor temperature is required to be at least 68°F from 8:30 a.m. to 10:30 p.m.",
+      "claim": "Shared heat buildings must reach 68°F during the day.",
+      "quote": "the indoor temperature is required to be at least 68°F from 8:30 a.m. to 10:30 p.m. and at least 66°F from 10:30 p.m. to 8:30 a.m.",
       "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
       "title": "Chicago Heat Ordinance",
       "tier": "official",
       "verified": true
     },
     {
-      "claim": "Landlords face daily fines.",
+      "claim": "Landlords can be fined for each day without adequate heat.",
       "quote": "Landlords and building owners face fines of $500 to $1,000 per day, per violation, if they do not supply adequate heat or functioning heating equipment.",
       "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
       "title": "Chicago Heat Ordinance",
@@ -57,7 +57,7 @@
       "verified": true
     },
     {
-      "claim": "You can partly withhold rent after 24 hours if not fixed.",
+      "claim": "After 24 hours from notice, a tenant may withhold part of the rent.",
       "quote": "Withhold from the monthly rent an amount that reasonably reflects the reduced value of the premises due to the material noncompliance or failure",
       "url": "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177",
       "title": "5-12-110 Tenant remedies",
@@ -65,30 +65,28 @@
       "verified": true
     },
     {
-      "claim": "You can end the lease after 72 hours.",
-      "quote": "terminate the rental agreement by written notice to the landlord if the material noncompliance or failure persists for more than 72 hours",
+      "claim": "After 72 hours from notice, a tenant may end the lease.",
+      "quote": "terminate the rental agreement by written notice to the landlord if the material noncompliance or failure persists for more than 72 hours after the tenant has notified the landlord",
       "url": "https://www.tenants-rights.org/residential-landlord-tenant-ordinance",
       "title": "Chicago Residential Landlord Tenant Ordinance",
       "tier": "nonprofit",
       "verified": true
     },
     {
-      "claim": "The city tells tenants to contact the landlord and call 311.",
-      "quote": "first contact their landlords when they have no heat or inadequate heat and to **call 3-1-1 if no action is being taken**",
-      "url": "https://www.chicago.gov/city/en/depts/bldgs/provdrs/inspect/news/2019/january/city-reminds-landlords-and-tenants-about-requirements-of-chicago.html",
-      "title": "City Reminds Landlords and Tenants About Requirements of Chicago Heat Ordinance During Extreme Cold ",
+      "claim": "Tenants can report heat problems through 311.",
+      "quote": "your landlord or employer is not providing adequate heat or no heat at all, you may file a complaint using",
+      "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
+      "title": "Chicago Heat Ordinance",
       "tier": "official",
       "verified": true
     }
   ],
-  "letter": "December 12, 2026\n\nDear [Landlord Name],\n\nI am writing about the heat in my apartment at [Your Address, Unit Number]. On December 11, 2026, at 9:00 p.m., the temperature in my apartment was 62°F and the radiators were cold.\n\nThe Chicago Heat Ordinance requires the indoor temperature to be at least 68°F from 8:30 a.m. to 10:30 p.m. and at least 66°F from 10:30 p.m. to 8:30 a.m. from September 15 to June 1. The reading I took is 6°F below the daytime minimum.\n\nPlease restore working heat to my apartment right away and let me know when the repair will be done.\n\nThis letter is my written notice under section 5-12-110(f) of the Residential Landlord and Tenant Ordinance. If the heat is not restored, that section may allow me to take further steps, such as reducing my rent to reflect the reduced value of the apartment after 24 hours, or ending my lease after 72 hours. I would much prefer to have the heat fixed quickly.\n\nThank you for your prompt attention.\n\nSincerely,\n[Your Name]\n[Your Phone Number]",
-  "script_311": "Hi, I want to report inadequate heat in my apartment at [your address and unit]. Last night at 9:00 p.m. it was 62 degrees inside and the radiators were cold. The building has shared heating that my landlord controls. Please send a Department of Buildings inspector. Can I get the service request number?",
+  "letter": "December 12, 2026\n\nPat Morgan\n900 W Sample Ave, Chicago, IL 60607\n\nRe: Written notice: no heat, 1234 W Sample St, Apt 2\n\nDear Pat Morgan,\n\nThis letter is written notice that my apartment is not receiving adequate heat. On December 11, 2026, at 9:00 p.m., the temperature in my apartment was 62°F and the radiators were cold.\n\nThe Chicago Heat Ordinance requires that from September 15 to June 1, the indoor temperature be at least 68°F from 8:30 a.m. to 10:30 p.m. and at least 66°F from 10:30 p.m. to 8:30 a.m. My apartment is 6°F below the daytime minimum.\n\nI ask that you restore heat to the required levels within 24 hours of receiving this notice, and that you let me know what you are doing to fix the problem.\n\nIf heat is not restored, section 5-12-110(f) of the Residential Landlord and Tenant Ordinance allows a tenant, after written notice, to take steps such as withholding part of the rent that reflects the reduced value of the apartment after 24 hours, or ending the lease if the failure continues for more than 72 hours. I would much prefer that the heat simply be fixed quickly. I am also reporting this condition to the City of Chicago through 311.\n\nThank you for your prompt attention to this.\n\nSincerely,\nSam Rivera\n1234 W Sample St, Apt 2\n312-555-0142\nsam@example.com",
+  "script_311": "Hi, I am calling to report inadequate heat in my apartment in Chicago. On December 11 at 9:00 p.m. it was 62°F inside and the radiators were cold. The building has shared heat, so my landlord controls it. Please open a heat complaint for the Department of Buildings and give me the service request number.",
   "next_steps": [
-    "Send the letter today and keep a copy with proof of delivery.",
-    "Record the temperature three times a day, 3 feet off the floor and away from outside walls.",
-    "Call 311 if the heat is not fixed, and save the service request number.",
-    "Call the Metropolitan Tenants Organization hotline before withholding any rent.",
-    "Check whether your landlord lives in the building with six or fewer units, since most RLTO remedies would not apply."
+    "Send the written notice to your landlord today, and keep a copy and proof of delivery.",
+    "Call 311 or send the city email, and write down the service request number.",
+    "Record your indoor temperature three times a day, and call the Metropolitan Tenants Organization hotline before withholding any rent."
   ],
   "missing": [],
   "filing": {
@@ -100,15 +98,23 @@
       },
       {
         "label": "Address",
-        "value": "[your address and unit]"
+        "value": "1234 W Sample St, Apt 2"
       },
       {
         "label": "What is happening",
         "value": "Inside temperature: 62°F at 9:00pm. Legal minimum: 68°F (8:30am to 10:30pm)."
       },
       {
-        "label": "Reaching you",
-        "value": "[your phone number, so the inspector can get in]"
+        "label": "Name",
+        "value": "Sam Rivera"
+      },
+      {
+        "label": "Phone, so the inspector can get in",
+        "value": "312-555-0142"
+      },
+      {
+        "label": "Landlord or manager",
+        "value": "Pat Morgan, pat@example.com, 900 W Sample Ave, Chicago, IL 60607"
       }
     ],
     "url_311": "https://311.chicago.gov/s/service-request?language=en_US",
@@ -118,6 +124,38 @@
       "A dated copy of the letter you sent, and how you sent it",
       "Your 311 service request number",
       "Receipts for a space heater or somewhere else to stay"
+    ],
+    "emails": [
+      {
+        "kind": "landlord",
+        "to": "pat@example.com",
+        "subject": "Written notice: no heat, 1234 W Sample St, Apt 2",
+        "body": "Dear Pat Morgan,\n\nAttached is my written notice about the lack of heat in my apartment. On December 11 at 9:00 p.m. it was 62°F inside and the radiators were cold, which is below the 68°F the Chicago Heat Ordinance requires. Please restore heat within 24 hours and let me know when someone will come to fix it. Thank you.\n\nSincerely,\nSam Rivera\n1234 W Sample St, Apt 2\n312-555-0142\nsam@example.com",
+        "attach": "notice",
+        "note": "Also mail or hand-deliver a printed copy to the address in your lease. The ordinance describes notice that way.",
+        "source_url": null
+      },
+      {
+        "kind": "city",
+        "to": "dob-info@cityofchicago.org",
+        "subject": "No heat in an occupied apartment, 1234 W Sample St, Apt 2",
+        "body": "Dear Department of Buildings,\n\nMy apartment is not getting adequate heat. On December 11, 2026, at 9:00 p.m., the indoor temperature was 62°F and the radiators were cold, below the required 68°F. The completed complaint sheet and the notice to my landlord are attached, and I am sending my landlord written notice. I am also filing a complaint with 311. Please send an inspector to my building.\n\nSincerely,\nSam Rivera\n1234 W Sample St, Apt 2\n312-555-0142\nsam@example.com",
+        "attach": "complaint",
+        "note": "The city opens inspections through 311, not email. File with 311 too. This email puts your paperwork on record.",
+        "source_url": "https://www.chicago.gov/content/city/en/depts/bldgs/provdrs/permits/alerts/2025/september/DOB-operations-FAQ.html"
+      }
+    ],
+    "forms": [
+      {
+        "name": "Heat & Other Essential Services – 24 hour notice – Sample Letter",
+        "publisher": "tenants-rights.org",
+        "url": "https://www.tenants-rights.org/heat-other-essential-services-sample-letter"
+      },
+      {
+        "name": "WRITING LETTERS TO YOUR LANDLORD",
+        "publisher": "lcbh.org",
+        "url": "https://www.lcbh.org/sites/default/files/resources/crrg-ch7-writing-letters-English.pdf"
+      }
     ]
   },
   "help": [
@@ -157,8 +195,15 @@
       "url": "https://www.tenants-rights.org/chicago-warming-centers-and-snow-removal-assistance"
     }
   ],
-  "building": null,
+  "building": {
+    "address": "1234 W SAMPLE",
+    "total": 0,
+    "open": 0,
+    "heat_related": 0,
+    "recent": [],
+    "url": "https://data.cityofchicago.org/d/22u3-xenr"
+  },
   "disclaimer": "Information and a draft, not legal advice.",
-  "generated_at": "2026-12-12T13:15:51.904591-06:00",
+  "generated_at": "2026-12-12T13:32:05.850036-06:00",
   "sources_read_at": null
 }

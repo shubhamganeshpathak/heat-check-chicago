@@ -34,9 +34,12 @@ Safety:
 Writing:
 - headline: one sentence, under 14 words, answers the tenant's question directly.
 - summary: 2 or 3 short sentences. What's true, and the one thing to do first.
-- letter: a complete, dated, polite and firm letter to the landlord. State the problem with date, time and reading, the rule, what you want done, and what the ordinance allows if it isn't. Call the heat rule "the Chicago Heat Ordinance" with no section number, because official sources disagree on it. For remedies cite section 5-12-110(f) of the Residential Landlord and Tenant Ordinance. Use [brackets] for names, and for the address if it wasn't given. If the rule result shows no violation, write a short friendly request instead, with no threats.
+- letter_body: the body paragraphs of a formal written notice to the landlord, polite and firm. Our code adds the date, names, addresses, greeting and signature, so do NOT write those, and do NOT use any [brackets] or blanks. Write "my apartment". State the problem with date, time and reading, the rule, what you want done and by when, and what the ordinance allows if it isn't done. Say plainly that this is written notice. Call the heat rule "the Chicago Heat Ordinance" with no section number, because official sources disagree on it. For remedies cite section 5-12-110(f) of the Residential Landlord and Tenant Ordinance.  If the rule result shows no violation, write a short friendly request instead, with no threats.
+- email_landlord: a short email body, 3 to 5 sentences, that says the written notice is attached and what you need. Do not call it signed. Body only: no greeting, names or signature, no [brackets].
+- email_city: a short email body in English to the Department of Buildings, 3 to 5 sentences. Say what is wrong with the reading or dates, that the completed complaint sheet and the notice to the landlord are attached, that you are also filing with 311, and ask for an inspection. Body only: no greeting, names or signature, no [brackets].
+- Everything sent to the city must be true on the day it is sent. Unless notice_given is true in the facts, never say the landlord has been given, sent or told anything in writing. Say "I am sending my landlord written notice" instead. Don't add details the tenant didn't give.
 - script_311: what to say on the phone, 3 to 5 sentences, first person, always in English. Ask for the service request number.
-- next_steps: 3 to 5 short steps in order, each starting with a verb.
+- next_steps: 3 short steps in order, each starting with a verb. The forms and emails are already filled in for them, so start from sending those.
 - Plain words a tired person can read. No legal jargon, no dashes as punctuation."""
 
 NOTES = {

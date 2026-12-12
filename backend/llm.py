@@ -36,7 +36,7 @@ async def _ask(system: str, user: str, schema, effort: str):
 
 
 def _tenant(req: CheckRequest) -> str:
-    answers = "\n".join(f"Q: {a.question}\nA: {a.answer or '(skipped)'}" for a in req.answers)
+    answers = "\n".join(f"Q: {a.question}\nA: {a.answer or '(skipped)'}" for a in req.answers if a.key != "details")
     rent = f"\nMonthly rent: {req.monthly_rent}" if req.monthly_rent else ""
     return f"<tenant>\n{req.problem}{rent}\n{answers}\n</tenant>"
 
@@ -59,9 +59,8 @@ async def write_verdict(
 {_tenant(req)}
 <facts>{plan.facts.model_dump_json(exclude_none=True)}</facts>
 <rule_result>{rule.model_dump_json()}</rule_result>
-Address: {req.address or 'not given'}
 City record for this building: {record}
 Today: {now:%B %-d, %Y}, {now:%-I:%M %p} in Chicago
-Language for headline, summary, letter and next_steps: {prompts.LANGUAGES[req.language]}. Keep quotes in the original.
+Language for headline, summary, letter_body, email_landlord and next_steps: {prompts.LANGUAGES[req.language]}. Keep quotes in the original.
 Note for this issue: {prompts.NOTES.get(plan.issue, '')}"""
     return await _ask(prompts.VERDICT, user, VerdictDraft, os.getenv("VERDICT_EFFORT", "low"))
