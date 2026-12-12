@@ -1,15 +1,93 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heat Check Chicago</title>
-<!-- OWNER: Person C. This placeholder only proves the stream works. Replace it. -->
-<h1>Heat Check Chicago</h1>
-<form id="f">
-  <textarea id="problem" rows="3" cols="60">My apartment is 62 degrees at 9pm and the radiators are cold. Is my landlord breaking the law?</textarea>
-  <button>Check</button>
-</form>
-<ul id="steps"></ul>
-<pre id="out"></pre>
+<meta name="description" content="Tell us what's wrong in your Chicago apartment. Get the law, your deadlines and a letter ready to send.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero band">
+  <div class="hero-in">
+    <div class="talk">
+      <p class="brand">Heat Check Chicago</p>
+      <h1>What's wrong at home?</h1>
+      <section class="chat" aria-label="Chat">
+        <div id="log" aria-live="polite"></div>
+        <div id="quick" class="chips"></div>
+        <form id="composer">
+          <label class="sr" for="problem">Describe the problem</label>
+          <textarea id="problem" rows="2" maxlength="2000" placeholder="It's freezing in here and the radiators are cold"></textarea>
+          <button id="send" type="submit">Check</button>
+        </form>
+        <details id="extras">
+          <summary>Add your address, rent or language</summary>
+          <div class="fields">
+            <label>Address <input id="address" autocomplete="street-address" placeholder="500 E 33rd St"></label>
+            <label>ZIP <input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label>
+            <label>Monthly rent <input id="rent" inputmode="decimal" placeholder="1644"></label>
+            <label>Letter language
+              <select id="language"><option value="en">English</option><option value="es">Español</option><option value="pl">Polski</option><option value="zh">中文</option></select>
+            </label>
+          </div>
+          <p class="note">Your address is used to look up city violation records and to fill in your letter.</p>
+        </details>
+      </section>
+    </div>
+
+    <svg class="flat" viewBox="0 0 520 620" role="img" aria-label="A brick Chicago three-flat in the snow. Every window glows except one.">
+      <defs>
+        <linearGradient id="warm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd987"/><stop offset="1" stop-color="#ffb347"/></linearGradient>
+        <linearGradient id="cold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b78ad"/><stop offset="1" stop-color="#14507d"/></linearGradient>
+      </defs>
+      <g fill="#6fb2d6"><path d="M0 330h52v-60h40v60h30v290H0zM430 300h34v-40h56v360h-90z"/></g>
+      <path d="M96 96h330v494H96z" fill="#a8412c"/>
+      <path d="M356 96h70v494h-70z" fill="#8c3222"/>
+      <g stroke="#b9553f" stroke-width="3" stroke-linecap="round"><path d="M118 150h26M380 190h22M112 330h18M388 372h24M118 520h22M384 540h20M236 128h26M228 300h22M232 462h24"/></g>
+      <path d="M80 70h362v30H80z" fill="#e8ddd0"/><path d="M80 92h362v8H80z" fill="#bfb1a2"/>
+      <path d="M72 70c10-22 40-24 66-18 40-16 84-10 118-4 40-12 86-8 114 2 34-6 70 0 80 20z" fill="#fff"/>
+      <path d="M122 124h112v420H122z" fill="#b94c35"/><path d="M122 124h16v420h-16z" fill="#cc5d44"/>
+      <g id="panes"></g>
+      <g fill="#e8ddd0"><path d="M116 244h124v12H116zM116 398h124v12H116zM116 540h124v12H116zM268 236h120v10H268zM268 390h120v10H268z"/></g>
+      <g fill="#fff"><path d="M114 244c20-10 44-6 64-7 24-4 46-2 64 7zM114 398c20-10 44-6 64-7 24-4 46-2 64 7zM266 236c16-9 40-6 62-7 22-2 46-2 62 7z"/></g>
+      <path d="M284 448h86v142h-86z" fill="#e8ddd0"/><path d="M296 460h62v130h-62z" fill="#1d4a3f"/><path d="M306 472h42v52h-42z" fill="url(#warm)"/><circle cx="350" cy="538" r="4" fill="#e8ddd0"/>
+      <path d="M264 574h126v16H264zM252 590h150v18H252z" fill="#cfc3b6"/><path d="M252 590c30-9 110-9 150 0v5H252z" fill="#fff"/>
+      <path d="M0 596c70-22 150-10 250-6 100 2 190-14 270 2v28H0z" fill="#fff"/>
+      <g stroke="#4b3a33" stroke-linecap="round" fill="none"><path d="M44 604c4-90 0-160 4-230" stroke-width="11"/><path d="M47 470c-18-30-30-50-34-86M48 430c20-26 30-44 34-78M48 400c-8-24-12-40-10-62" stroke-width="6"/></g>
+      <g id="tag"><path d="M374 300h118a10 10 0 0 1 10 10v66a10 10 0 0 1-10 10H374l-24-43z" fill="#fff"/><text id="tagtemp" x="436" y="364" text-anchor="middle">62°</text></g>
+    </svg>
+  </div>
+</header>
+
+<main>
+  <div id="report" hidden></div>
+
+  <section class="before band" id="before">
+    <div class="in">
+      <h2>Calling the city isn't enough</h2>
+      <p class="lead">In five years, people at more than 9,000 Chicago addresses reported no heat. Owners at fewer than 200 were found liable and fined.</p>
+      <div class="bars" role="img" aria-label="More than 9,000 addresses reported no heat. Fewer than 200 led to a fine.">
+        <div><span class="bar all"></span><b>9,000+</b> reported no heat</div>
+        <div><span class="bar few"></span><b>Under 200</b> led to a fine</div>
+      </div>
+      <p class="src">311 complaints and hearings, February 2019 to February 2024. <a href="https://www.wbez.org/stories/more-chicagoans-lacked-heat-in-january-than-any-month-since-2019-amid-historic-cold/1867a9ae-61fb-48a7-8d3e-24cdcedce594" target="_blank" rel="noopener">WBEZ analysis</a></p>
+      <div class="figures">
+        <div><b id="fines">$610,300</b><p>in heat fines for violations since 2019. Fines are paid to the city, not to tenants.</p></div>
+        <div><b id="season">69</b><p>violations for not enough heat since <span id="seasonstart">September 15</span>, at <span id="seasonb">61</span> addresses.</p></div>
+        <div><b>24 hours</b><p>after <em>written notice</em>, your own rights begin. A 311 call doesn't start that clock. A letter does.</p></div>
+      </div>
+      <p class="src" id="impactsrc">City of Chicago violation and hearing records, December 12, 2026.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="band"><div class="in">
+  <p><b>Information and a draft, not legal advice.</b> Heat Check covers heat and bed bugs inside Chicago city limits. Repairs, deposits, rent increases, late fees and foreclosure are coming next.</p>
+  <p>Built with Claude and Tavily.</p>
+</div></footer>
+<pre id="printable" aria-hidden="true"></pre>
 <script src="app.js"></script>
+</body>
 </html>

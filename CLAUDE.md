@@ -2,6 +2,10 @@
 
 Build Day project. Three people, each running their own Claude, all in this repo. **Submission is due 3:00pm CT on Sat Dec 12, 2026.** Prefer the small thing that works over the complete thing that doesn't.
 
+## Status
+
+The app works end to end. Read the status box at the top of `docs/PLAN.md` before building anything. The story and pitch start at `docs/USER_STORY.md`.
+
 ## First: which person are you helping?
 
 If your user has not said A, B or C, ask. Then read, in order: `docs/PLAN.md`, your person file, `backend/models.py`.

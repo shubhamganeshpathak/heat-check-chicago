@@ -1,5 +1,15 @@
 # The plan
 
+> **Status at 1:15pm: the app is built end to end and runs live.** Chat, follow-up questions, Tavily research, verdict, clock, letter, 311 answers, building record and the before/after panel are in `main`. Don't rebuild them. What's left:
+>
+> | Who | Now |
+> |---|---|
+> | A | Test and fix the live app, save the fallback run |
+> | B | Try to break it: odd inputs, bed bugs, Spanish, bad addresses. Check every claim in `LAW_FACTS.md` marked Recheck |
+> | C | The story, pitch and video: start with [USER_STORY.md](USER_STORY.md) |
+>
+> The person guides describe the original build tasks and are now background reading.
+
 **One-liner:** A Chicago renter describes a housing problem. An orchestrator picks the right specialist, pulls the current Chicago ordinance, says whether the landlord is breaking the law, starts the tenant's legal clock, and drafts the letter. Every quote is checked against its source.
 
 **Track:** City Hall Decoded. **Judged on:** local impact (breaks ties), it works, real Claude + Tavily, demo clarity.

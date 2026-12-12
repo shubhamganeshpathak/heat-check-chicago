@@ -6,7 +6,7 @@ Describe a housing problem. Heat Check finds the current Chicago rule, tells you
 
 Built with Claude and Tavily at the Claude Community x Tavily Build Day, Chicago, December 12, 2026.
 
-> **Status:** in progress. The app currently serves sample data (`APP_MODE=mock`) while the live pipeline is built.
+> **Status:** works end to end for heat and bed bugs.
 
 ## Run it
 
@@ -22,6 +22,6 @@ Open http://localhost:8000. Mock mode needs no keys. For live mode, add both key
 
 ## Building it
 
-Start with [docs/PLAN.md](docs/PLAN.md), then your guide: [A: Orchestrator](docs/PERSON_A_ORCHESTRATOR.md), [B: Evidence](docs/PERSON_B_EVIDENCE.md), [C: Experience](docs/PERSON_C_EXPERIENCE.md). Legal facts and sources: [docs/LAW_FACTS.md](docs/LAW_FACTS.md).
+Start with [docs/PLAN.md](docs/PLAN.md), then your guide: [A: Orchestrator](docs/PERSON_A_ORCHESTRATOR.md), [B: Evidence](docs/PERSON_B_EVIDENCE.md), [C: Experience](docs/PERSON_C_EXPERIENCE.md). The story and the numbers: [docs/USER_STORY.md](docs/USER_STORY.md), [docs/IMPACT.md](docs/IMPACT.md). Legal facts and sources: [docs/LAW_FACTS.md](docs/LAW_FACTS.md).
 
 Information and drafts, not legal advice. The `tavily-sdk` skill in `.claude/skills/` comes from the [Tavily hackathon starter](https://github.com/lakshyaag-tavily/tavily-hackathon-starter) (MIT).

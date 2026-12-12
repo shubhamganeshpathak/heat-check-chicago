@@ -33,7 +33,8 @@ Source: [Municipal Code 5-12-110](https://codelibrary.amlegal.com/codes/chicago/
 | After **24 hours**: withhold rent reflecting the reduced value. **Never the full rent** | Confirmed |
 | After **72 hours**: may terminate the lease, then must move out within 30 days | Confirmed |
 | May buy substitute heat and deduct it, keeping receipts | Confirmed |
-| May use substitute housing and owe no rent for that period | Confirmed. Any cap on the cost: Recheck |
+| May use substitute housing and owe no rent for that period | Confirmed. The cost can also be recovered, up to the monthly rent, prorated (code text) |
+| How to deliver notice: mail or deliver to the address the landlord gave for notices. If none, mail to the last known address | Confirmed (code text) |
 | No withholding or termination if the **utility company** could not provide service | Confirmed (code text) |
 | Not available if the tenant, family or a guest caused the problem | Confirmed |
 | Owner-occupied buildings with **six or fewer units** are mostly excluded from the RLTO. The heat ordinance is a separate building rule | Confirmed (secondary source) |
@@ -48,6 +49,7 @@ Source: [Illinois Legal Aid Online](https://illinoislegalaid.org/node/187141), M
 |---|---|
 | Tenant notifies the landlord **in writing within 5 days** of finding or suspecting them | Confirmed |
 | Landlord must have the unit **inspected by a professional within 10 days** of the report. Treatment follows if bed bugs are confirmed | Confirmed. Our notes said "exterminator within 10 days", which is slightly different |
+| Confirmed by the [city bed bug brochure](https://www.chicago.gov/content/dam/city/depts/cdph/food_env/NoCrops/6899_8.5x11_bedbug_eng_c_trifold_C.pdf) and [Municipal Code ch. 7-28](https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2641796) | Confirmed |
 | If found, nearby units must be inspected too | Confirmed |
 | Fines up to $2,000, landlord or tenant | Confirmed |
 | Tenant must cooperate with inspection and treatment | Confirmed |
