@@ -101,15 +101,20 @@ def essential_service_clock(f: Facts) -> list[ClockItem]:
     ]
 
 
-def heat_money(f: Facts, excluded: bool) -> list[MoneyItem]:
+def heat_money(f: Facts, excluded: bool, now: datetime) -> list[MoneyItem]:
+    """Only days after written notice count, so days the heat was out before that are never priced."""
     items = []
     if f.monthly_rent and not excluded:
         daily = f.monthly_rent / 30
-        days = f.days_without_service if f.days_without_service and f.days_without_service > 0 else None
-        basis = f"{days} days at ${daily:,.2f} a day" if days else f"Each day, at ${f.monthly_rent:,.0f} rent / 30"
-        amount = round(daily * (days or 1), 2)
-        items.append(MoneyItem(label="Rent you don't owe while you stay somewhere else", amount=amount, basis=basis, law=RLTO_F, paid_to="tenant"))
-        items.append(MoneyItem(label="Cost of that other place you can recover, up to", amount=amount, basis=basis, law=RLTO_F, paid_to="tenant"))
+        sent = parse_datetime(f.notice_sent_at)
+        days = max(0, (now - sent).days) if sent else 0
+        if days:
+            labels = "Rent you don't owe if you stayed somewhere else", "Cost of that other place you can recover, at most"
+            amount, basis = daily * days, f"{days} {'day' if days == 1 else 'days'} since your notice, at ${daily:,.2f} a day"
+        else:
+            labels = "Rent you don't owe, each day you have to stay somewhere else", "Cost of that other place you can recover, each day, at most"
+            amount, basis = daily, f"${f.monthly_rent:,.0f} rent / 30. For example, 10 days would be ${daily * 10:,.0f}"
+        items = [MoneyItem(label=x, amount=round(amount, 2), basis=basis, law="RLTO 5-12-110(f)(3)", paid_to="tenant") for x in labels]
     items.append(MoneyItem(label="Lowest city fine the landlord could face, per day", amount=500, basis="$500 to $1,000 per day, per violation",
                            law="Chicago Heat Ordinance", paid_to="city"))
     return items
@@ -140,7 +145,7 @@ def heat(f: Facts, now: datetime) -> RuleResult:
             actual=f"{degrees(temp)} at {clock_text(at)}" if temp is not None else "No reading yet",
             explanation=explanation, clock=essential_service_clock(f) if remedies else [],
             caveats=caveats + (["These remedies are off the table if the utility company couldn't provide service, or if you or a guest caused the problem."] if remedies else []),
-            money=heat_money(f, excluded) if money else [],
+            money=heat_money(f, excluded, now) if money else [],
         )
 
     if not in_heat_season(day):

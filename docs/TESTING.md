@@ -30,7 +30,7 @@ Use your own keys, or ask for the team key in a private message. Never commit a 
 | I found bed bugs in my bedroom | 5 day and 10 day deadlines |
 | My landlord kept my deposit | Says it isn't covered yet, shows the hotline |
 | The heat example in Spanish, Polish or Chinese (set the letter language) | Letter in that language, quotes in English |
-| Add your own address | Your building's city violations |
+| Add your own address in the details form | The agent trace shows your building's city violations |
 
 ## The forms
 
@@ -39,16 +39,16 @@ When the chat asks who the forms are from, press **Use example details**, or typ
 - "Download all forms (PDF)" has the filled notice, the city complaint and a records page
 - "Get email with form attached" downloads a draft. Open it in Apple Mail or Outlook: address, subject, message and PDF should be there
 - "Write it in my mail app" opens your mail app with the text, and downloads the PDF to attach
-- Edit the notice on the page, download again, and check your edit is in the PDF
+- Open "Read or edit the notice", change it, download again, and check your edit is in the PDF
 - Press "Skip, leave blanks": the forms should show [blanks], not made-up names
 - **Don't send test emails to the city's address, and don't file a test 311 request**
 
 ## Also check
 
 - Every quote says "Quote found in source", and its link opens a page with those words
-- "I sent my letter just now" shows real dates, and the calendar file opens
+- In Progress, "I sent it" on the notice step shows real dates, and the calendar file opens
 - The copy buttons work
-- The rent calculator changes when you move the slider
+- With a monthly rent, the answer ends with dollar amounts. City fines stay separate
 - It reads well on a phone-sized window and from the back of the room
 
 ## Found a bug?

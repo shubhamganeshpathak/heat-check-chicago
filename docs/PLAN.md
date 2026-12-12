@@ -8,6 +8,8 @@
 > | B | Try to break it: odd inputs, bed bugs, Spanish, bad addresses. Check every claim in `LAW_FACTS.md` marked Recheck |
 > | C | The story, pitch and video: start with [USER_STORY.md](USER_STORY.md) |
 >
+> **1:55pm:** Morgan's Check and Progress design is now the UI, with the filled forms and emails built into its steps.
+>
 > The person guides describe the original build tasks and are now background reading.
 
 **One-liner:** A Chicago renter describes a housing problem. An orchestrator picks the right specialist, pulls the current Chicago ordinance, says whether the landlord is breaking the law, starts the tenant's legal clock, and drafts the letter. Every quote is checked against its source.

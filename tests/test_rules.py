@@ -48,8 +48,10 @@ def test_small_owner_occupied_building_gets_no_rlto_remedies():
 
 
 def test_money_uses_the_tenants_rent():
-    r = heat(indoor_temp_f=62, local_time="21:00", heating="shared", monthly_rent=1644, days_without_service=10)
-    assert [m.amount for m in r.money if m.paid_to == "tenant"] == [548.0, 548.0]
+    base = dict(indoor_temp_f=62, local_time="21:00", heating="shared", monthly_rent=1644)
+    amounts = lambda r: [m.amount for m in r.money if m.paid_to == "tenant"]
+    assert amounts(heat(**base, days_without_service=10)) == [54.8, 54.8]   # no written notice: earlier days don't count
+    assert amounts(heat(**base, notice_sent_at="2026-12-02T09:00")) == [548.0, 548.0]
 
 
 @pytest.mark.parametrize("facts,verdict", [
