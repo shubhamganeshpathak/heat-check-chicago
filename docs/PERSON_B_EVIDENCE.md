@@ -4,16 +4,19 @@ You own the truth: what the law says, what the deadlines are, and what the city 
 
 **Paste this into Claude Code:**
 
-> I am Person B. Read CLAUDE.md, docs/PLAN.md, docs/PERSON_B_EVIDENCE.md, docs/LAW_FACTS.md, backend/models.py and .claude/skills/tavily-sdk/SKILL.md. Create branch b-evidence. Start with the Tavily smoke test, tell me the result, then do the tasks in order.
+> I am Person B. Read CLAUDE.md, docs/PLAN.md, docs/PERSON_B_EVIDENCE.md, docs/LAW_FACTS.md, backend/models.py and .claude/skills/tavily-sdk/SKILL.md. Create branch b-evidence. Do the tasks in order, starting with the heat rule and its tests.
+
+`city_totals()` in `city_data.py` is already written and tested.
 
 ## Tasks
 
-**0. Smoke test (first 10 minutes).** With a real key, run Extract on the URLs below and Search with `include_domains`. Tell the team which domains return real text. This decides what we can cite.
+**0. Sources are tested.** Tavily Extract (`basic`) returned full text for all of these on Dec 12, so start from them:
 
 - `https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html`
+- `https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177` (RLTO 5-12-110, the actual code)
+- `https://www.chicago.gov/content/dam/city/depts/doh/RLTO/RLTO%20Summary_2023_EN_FINAL.pdf`
 - `https://www.tenants-rights.org/category/landlord-tenant-faq/heat-utilities-other-essential-services/`
-- `https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177`
-- `https://illinoislegalaid.org/node/187141`
+- `https://illinoislegalaid.org/node/187141` (bed bugs)
 
 **1. `rules.evaluate()` for heat (by 1:25).** Pure Python with tests. No key needed.
 
@@ -30,6 +33,8 @@ You own the truth: what the law says, what the deadlines are, and what the city 
 | no temperature | unclear |
 
 The clock: 24 and 72 hours from `notice_sent_at`. `due_at` stays null when there is no notice. If `owner_occupied_six_or_fewer` is true, return an empty clock plus a caveat.
+
+Also fill `money` from the tenant's own numbers (see `docs/IMPACT.md`). No rent or deposit given means an empty list. Never mix `paid_to="city"` with tenant money.
 
 **2. `gather_sources()` (by 1:35).** One config per issue: two focused queries and preferred domains.
 

@@ -2,6 +2,7 @@
 
 POST /api/check  -> newline-delimited JSON: Step lines, then {"type":"report","report":{...}}
                     or {"type":"error","message":"..."}
+GET  /api/impact -> live citywide heat totals for the before/after panel (works without keys)
 GET  /api/saved  -> the saved real run used as the demo fallback (404 until one is saved)
 """
 
@@ -18,8 +19,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import orchestrator
-from .models import CheckRequest, Report, Step
+from . import city_data, orchestrator
+from .models import CheckRequest, Impact, Report, Step
 
 load_dotenv()
 ROOT = Path(__file__).resolve().parent.parent
@@ -60,6 +61,15 @@ async def check(req: CheckRequest) -> StreamingResponse:
             yield json.dumps({"type": "error", "message": "The live check failed."}) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+@app.get("/api/impact")
+async def impact() -> Impact:
+    try:
+        return await city_data.city_totals()
+    except Exception as exc:
+        log.exception("impact lookup failed")
+        raise HTTPException(502, "City data is unavailable right now") from exc
 
 
 @app.get("/api/saved")

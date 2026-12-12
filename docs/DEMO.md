@@ -4,12 +4,13 @@
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00 | Input box | "It's December. My apartment is 62 degrees at 9pm. Is my landlord breaking the law?" |
-| 0:10 | Live trace | "The orchestrator sees a heat problem. Tavily is reading the current Chicago ordinance, and we're checking the city's violation records for this building." |
-| 0:30 | Verdict card | "Yes. Chicago requires 68 until 10:30pm. Python made that call, not the model." |
-| 0:40 | Citations | "Each quote is matched against the page it came from." |
+| 0:00 | Before panel | "Over 9,000 Chicago addresses reported no heat in five years. Fewer than 200 led to a fine, and a fine goes to the city, not the tenant." |
+| 0:10 | Input box | "It's December. My apartment is 62 degrees at 9pm. Is my landlord breaking the law?" |
+| 0:18 | Live trace | "The orchestrator sees a heat problem. Tavily is reading the current Chicago ordinance, and we're checking the city's violation records for this building." |
+| 0:33 | Verdict card | "Yes. Chicago requires 68 until 10:30pm. Python made that call, not the model." |
+| 0:42 | Citations | "Each quote is matched against the page it came from." |
 | 0:50 | Clock and letter | "24 hours after written notice I can withhold part of my rent. After 72 I can leave the lease. Here is the letter." |
-| 1:05 | Building record | "The city has recorded 69 of these violations at 61 addresses since September 15." |
+| 1:05 | After panel | "Before: cold, and full rent paid. After: a dated notice, a running clock, and the amount the law lets me claim." |
 | 1:15 | Type "bed bugs" | "Same box, different specialist, different law." |
 | 1:25 | Menu | "A renter in Evanston lives under different rules. This one is for Chicago." |
 

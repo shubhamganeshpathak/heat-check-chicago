@@ -26,3 +26,12 @@ def test_mock_stream_ends_with_report(monkeypatch):
 
 def test_page_loads():
     assert TestClient(app).get("/").status_code == 200
+
+
+def test_season_start_rolls_back_before_september_15():
+    from datetime import date
+
+    from backend.city_data import season_start
+
+    assert season_start(date(2026, 12, 12)) == "2026-09-15"
+    assert season_start(date(2027, 1, 5)) == "2026-09-15"

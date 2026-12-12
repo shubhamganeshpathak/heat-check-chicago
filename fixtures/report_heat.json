@@ -10,26 +10,101 @@
     "actual": "62°F at 9:00pm",
     "explanation": "62°F is 6°F below the daytime minimum during heat season (September 15 to June 1).",
     "clock": [
-      {"label": "Withhold rent", "after": "24 hours after written notice", "due_at": null, "right": "If heat is still out, you may withhold rent that reflects the reduced value of the apartment. Not the full rent.", "law": "RLTO 5-12-110(f)"},
-      {"label": "End the lease", "after": "72 hours after written notice", "due_at": null, "right": "If heat is still out, you may end the lease with written notice. You then have to move out within 30 days.", "law": "RLTO 5-12-110(f)"}
+      {
+        "label": "Withhold rent",
+        "after": "24 hours after written notice",
+        "due_at": null,
+        "right": "If heat is still out, you may withhold rent that reflects the reduced value of the apartment. Not the full rent.",
+        "law": "RLTO 5-12-110(f)"
+      },
+      {
+        "label": "End the lease",
+        "after": "72 hours after written notice",
+        "due_at": null,
+        "right": "If heat is still out, you may end the lease with written notice. You then have to move out within 30 days.",
+        "law": "RLTO 5-12-110(f)"
+      }
     ],
-    "caveats": ["Assumes shared building heat. If you control your own furnace, the rule is different.", "Most of the RLTO does not cover owner-occupied buildings with six or fewer units."]
+    "caveats": [
+      "Assumes shared building heat. If you control your own furnace, the rule is different.",
+      "Most of the RLTO does not cover owner-occupied buildings with six or fewer units."
+    ],
+    "money": [
+      {
+        "label": "Rent you would not owe while staying elsewhere",
+        "amount": 548.0,
+        "basis": "10 days at $54.80 a day ($1,644 rent / 30)",
+        "law": "RLTO 5-12-110(f)",
+        "paid_to": "tenant"
+      },
+      {
+        "label": "City fine the landlord could face",
+        "amount": 500.0,
+        "basis": "Minimum for one day, one violation",
+        "law": "Chicago Heat Ordinance",
+        "paid_to": "city"
+      }
+    ]
   },
   "citations": [
-    {"claim": "Daytime minimum is 68°F, overnight 66°F", "quote": "the indoor temperature is required to be at least 68°F from 8:30 a.m. to 10:30 p.m. and at least 66°F from 10:30 p.m. to 8:30 a.m.", "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html", "title": "Chicago Heat Ordinance", "tier": "official", "verified": true},
-    {"claim": "Landlords face daily fines", "quote": "Landlords and building owners face fines of $500 to $1,000 per day, per violation", "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html", "title": "Chicago Heat Ordinance", "tier": "official", "verified": true}
+    {
+      "claim": "Daytime minimum is 68°F, overnight 66°F",
+      "quote": "the indoor temperature is required to be at least 68°F from 8:30 a.m. to 10:30 p.m. and at least 66°F from 10:30 p.m. to 8:30 a.m.",
+      "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
+      "title": "Chicago Heat Ordinance",
+      "tier": "official",
+      "verified": true
+    },
+    {
+      "claim": "Landlords face daily fines",
+      "quote": "Landlords and building owners face fines of $500 to $1,000 per day, per violation",
+      "url": "https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordinance.html",
+      "title": "Chicago Heat Ordinance",
+      "tier": "official",
+      "verified": true
+    }
   ],
   "letter": "December 12, 2026\n\nDear [Landlord name],\n\nI am the tenant at [address, unit]. On December 12, 2026 at 9:00pm the temperature inside my apartment was 62°F. The Chicago Heat Ordinance requires at least 68°F from 8:30am to 10:30pm.\n\nThis is my written notice that you are not supplying heat, an essential service under section 5-12-110(f) of the Chicago Residential Landlord and Tenant Ordinance. Please restore heat immediately. If heat is not restored within 24 hours I may use the remedies the ordinance gives me, including withholding rent that reflects the reduced value of the apartment. If it is not restored within 72 hours I may end the lease.\n\nSincerely,\n[Your name]",
   "script_311": "I am reporting no adequate heat in an occupied apartment building. The address is [address, unit]. It was 62 degrees inside at 9pm tonight. The legal minimum at that hour is 68. Please send a Department of Buildings inspector and give me the service request number.",
-  "next_steps": ["Photograph a thermometer in the room with the time showing.", "Send the letter today and keep a copy.", "Call 311 and write down the service request number.", "Call the Metropolitan Tenants Organization before you withhold any rent."],
-  "missing": ["Does your building have shared heat, or do you control your own furnace?"],
+  "next_steps": [
+    "Photograph a thermometer in the room with the time showing.",
+    "Send the letter today and keep a copy.",
+    "Call 311 and write down the service request number.",
+    "Call the Metropolitan Tenants Organization before you withhold any rent."
+  ],
+  "missing": [
+    "Does your building have shared heat, or do you control your own furnace?"
+  ],
   "help": [
-    {"name": "Chicago 311", "what": "Requests a city heat inspection", "phone": "311", "hours": "24 hours", "url": "https://311.chicago.gov"},
-    {"name": "Metropolitan Tenants Organization", "what": "Tenant hotline", "phone": "773-292-4988", "hours": "1pm to 5pm, Monday to Friday", "url": "https://www.tenants-rights.org"}
+    {
+      "name": "Chicago 311",
+      "what": "Requests a city heat inspection",
+      "phone": "311",
+      "hours": "24 hours",
+      "url": "https://311.chicago.gov"
+    },
+    {
+      "name": "Metropolitan Tenants Organization",
+      "what": "Tenant hotline",
+      "phone": "773-292-4988",
+      "hours": "1pm to 5pm, Monday to Friday",
+      "url": "https://www.tenants-rights.org"
+    }
   ],
   "building": {
-    "address": "123 W EXAMPLE ST", "total": 4, "open": 2, "heat_related": 1,
-    "recent": [{"date": "2026-01-15", "status": "OPEN", "description": "SAMPLE ROW: HEAT NOT SUPPLIED", "comments": null, "heat_related": true}],
+    "address": "123 W EXAMPLE ST",
+    "total": 4,
+    "open": 2,
+    "heat_related": 1,
+    "recent": [
+      {
+        "date": "2026-01-15",
+        "status": "OPEN",
+        "description": "SAMPLE ROW: HEAT NOT SUPPLIED",
+        "comments": null,
+        "heat_related": true
+      }
+    ],
     "url": "https://data.cityofchicago.org/Buildings/Building-Violations/22u3-xenr"
   },
   "disclaimer": "Information and a draft, not legal advice.",

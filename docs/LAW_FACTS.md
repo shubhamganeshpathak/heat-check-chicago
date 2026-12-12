@@ -25,7 +25,7 @@ Source: https://www.chicago.gov/city/en/depts/bldgs/supp_info/chicago-heat-ordin
 
 ## RLTO remedies for no heat: section 5-12-110(f)
 
-Source: [Metropolitan Tenants Organization](https://www.tenants-rights.org/category/landlord-tenant-faq/heat-utilities-other-essential-services/), [Chicago Bar Association](https://cbaatthebar.chicagobar.org/2026/09/08/heat-season-is-upon-us-walking-through-chicagos-heat-ordinance/)
+Source: [Municipal Code 5-12-110](https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2639177) (read in full through Tavily), [Metropolitan Tenants Organization](https://www.tenants-rights.org/category/landlord-tenant-faq/heat-utilities-other-essential-services/), [Chicago Bar Association](https://cbaatthebar.chicagobar.org/2026/09/08/heat-season-is-upon-us-walking-through-chicagos-heat-ordinance/)
 
 | Fact | Status |
 |---|---|
@@ -34,6 +34,7 @@ Source: [Metropolitan Tenants Organization](https://www.tenants-rights.org/categ
 | After **72 hours**: may terminate the lease, then must move out within 30 days | Confirmed |
 | May buy substitute heat and deduct it, keeping receipts | Confirmed |
 | May use substitute housing and owe no rent for that period | Confirmed. Any cap on the cost: Recheck |
+| No withholding or termination if the **utility company** could not provide service | Confirmed (code text) |
 | Not available if the tenant, family or a guest caused the problem | Confirmed |
 | Owner-occupied buildings with **six or fewer units** are mostly excluded from the RLTO. The heat ordinance is a separate building rule | Confirmed (secondary source) |
 
@@ -61,19 +62,22 @@ Source: [Illinois Legal Aid Online](https://illinoislegalaid.org/node/187141), M
 
 ## Deposit: section 5-12-080
 
+Source: [City RLTO summary](https://www.chicago.gov/content/dam/city/depts/doh/RLTO/RLTO%20Summary_2023_EN_FINAL.pdf)
+
 | Fact | Status |
 |---|---|
 | 2026 interest rate 0.01% | Confirmed ([CAA](https://www.caapts.org/news/2026-illinois-and-chicago-security-deposit-interest-rates)) |
-| Penalty: two times the deposit plus interest and attorney's fees | Confirmed (secondary) |
-| Itemized deductions within 30 days, balance within 45 days of move-out | Recheck |
+| Penalty for breaking the deposit rules: two times the deposit plus interest. The winning tenant also recovers court costs and reasonable attorney's fees | Confirmed |
+| Balance returned within 45 days of move-out (7 days after notice if there was a fire) | Confirmed |
+| Itemized list of deductions within 30 days | Recheck |
 
 ## Menu-only topics
 
 | Fact | Status |
 |---|---|
 | Foreclosure (Keep Chicago Renting, ch. 5-14): tenant can choose **$10,600** or the new lease | Confirmed ([city page](https://chicago.gov/city/en/depts/doh/provdrs/renters/svcs/keep-chicago-renting.html), [Holland & Knight](https://hklaw.com/en/insights/publications/2024/07/little-known-chicago-rental-ordinance-amendment)) |
-| Late fee cap: $10 on the first $500 of rent plus 5% of the rest ($85 on $2,000) | Recheck |
-| Rent increase or non-renewal notice: 30 / 60 / 120 days by length of tenancy | Recheck |
+| Late fee cap: $10 on the first $500 of rent plus 5% of the rest ($85 on $2,000) | Confirmed (city summary) |
+| Rent increase or non-renewal notice: 30 days (under 6 months), 60 (6 months to 3 years), 120 (over 3 years) | Confirmed (city summary) |
 | Hot water at least 120°F | Recheck |
 
 ## Help

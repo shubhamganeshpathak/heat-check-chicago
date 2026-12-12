@@ -37,6 +37,7 @@ class Facts(BaseModel):
     notice_sent_at: str | None = None   # ISO datetime of WRITTEN notice to the landlord
     monthly_rent: float | None = None
     deposit: float | None = None
+    days_without_service: int | None = None
     move_out_date: str | None = None
 
 
@@ -65,6 +66,15 @@ class ClockItem(BaseModel):
     law: str                            # "RLTO 5-12-110(f)"
 
 
+class MoneyItem(BaseModel):
+    """An amount the law points to. Computed in Python from the tenant's own numbers."""
+    label: str                          # "Deposit penalty"
+    amount: float
+    basis: str                          # "2 x your $1,644 deposit"
+    law: str                            # "RLTO 5-12-080"
+    paid_to: Literal["tenant", "city"]  # city fines never go to the tenant: keep them apart in the UI
+
+
 class RuleResult(BaseModel):
     """Computed in Python, never by the model."""
     verdict: Verdict
@@ -73,6 +83,7 @@ class RuleResult(BaseModel):
     explanation: str
     clock: list[ClockItem]
     caveats: list[str]
+    money: list[MoneyItem] = []         # empty when the tenant gave no rent or deposit
 
 
 class DraftCitation(BaseModel):
@@ -124,6 +135,19 @@ class BuildingRecord(BaseModel):
     heat_related: int
     recent: list[BuildingViolation]     # newest first, max 5
     url: str
+
+
+class Impact(BaseModel):
+    """Citywide totals for the before/after panel, queried live. See docs/IMPACT.md for definitions."""
+    since: str
+    heat_violations: int
+    buildings: int
+    fines_imposed: float                # paid to the city, not tenants
+    season_start: str
+    season_violations: int
+    season_buildings: int
+    queried_at: str
+    urls: list[str]
 
 
 class Report(BaseModel):

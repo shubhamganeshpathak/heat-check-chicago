@@ -25,9 +25,11 @@ Stack: plain HTML, CSS and JavaScript in `frontend/`. No framework and no build 
 
 **4. States (by 1:50).** Error line with a "Show a saved run" button (`GET /api/saved`, which may return 404). A visible label when `mode` is `saved` or `mock`. Empty sections disappear. Fallback when `building` is null.
 
-**5. Menu strip (by 1:55).** Heat and bed bugs active. Repairs, deposit, rent increase, late fees, foreclosure as "coming next".
+**5. Before / after panel (by 1:55).** Numbers and wording in `docs/IMPACT.md`. Live totals come from `GET /api/impact`, which works now without keys. The money view comes from `rule.money`. Keep tenant money and city fines visually separate.
 
-**6. README, video, form (from 2:10).** See `docs/DEMO.md`. The README needs: what it does, a screenshot, the diagram from `PLAN.md`, how to run it, which Tavily skills are used and where, and limits.
+**6. Menu strip (by 1:55).** Heat and bed bugs active. Repairs, deposit, rent increase, late fees, foreclosure as "coming next".
+
+**7. README, video, form (from 2:10).** See `docs/DEMO.md`. The README needs: what it does, a screenshot, the diagram from `PLAN.md`, how to run it, which Tavily skills are used and where, and limits.
 
 ## Design notes
 

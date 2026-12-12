@@ -28,6 +28,7 @@ One orchestrator, one pipeline, and a specialist per issue. A specialist is a sm
 |---|---|---|
 | 1 | **Heat**, end to end, live | 62°F at 9pm gives a verdict, clock, letter, and verified quotes |
 | 2 | **Building record** by address | Real violations appear in the report |
+| 3 | **Before / after panel** (`docs/IMPACT.md`) | Live city totals and the money view |
 | 3 | **Saved run** fallback | One click shows the last good real run, labelled as saved |
 | 4 | **Bed bugs** | Proves the orchestrator routes: same box, different specialist |
 | 5 | Two-pipe buildings | September/October and May/June 64°F rule handled |
@@ -43,6 +44,8 @@ Heat + bed bugs is the demo. If time runs short, cut from the bottom.
 - **The model can't get the math wrong.** Thresholds and deadlines are Python.
 - **It handles conflicting sources.** The city's page calls the heat rule section 14X-8-803. A September 2026 Chicago Bar Association article cites 14X-8-802. We say so instead of picking silently.
 
+- **It shows what silence costs.** See [IMPACT.md](IMPACT.md).
+
 Cheap extras once everything works: letter in Spanish, Polish or Chinese (`language` is already in the contract); calendar file for the 24 and 72 hour marks.
 
 ## Clock
@@ -50,7 +53,6 @@ Cheap extras once everything works: letter in Spanish, Polish or Chinese (`langu
 | Time | Everyone | Gate |
 |---|---|---|
 | 1:00 | Clone, `uv sync`, mock app running, keys in `.env` | Mock report shows on all three laptops |
-| 1:10 | **B runs the Tavily smoke test** (see risk 1) | We know which source domains work |
 | 1:35 | **Checkpoint 1.** Merge to `main` | A: both Claude calls work on sample sources. B: heat sources and rule work. C: full UI on mock |
 | 1:50 | **Checkpoint 2.** `APP_MODE=live` | Heat runs end to end. **Save the first good run** to `fixtures/saved_run.json` |
 | 2:10 | **Feature freeze** | Bed bugs works or is cut |
@@ -60,7 +62,7 @@ Cheap extras once everything works: letter in Spanish, Polish or Chinese (`langu
 
 ## Risks
 
-1. **Government sites block bots.** While preparing this, direct fetches of chicago.gov PDFs, some chicago.gov pages and codelibrary.amlegal.com returned 403. The heat ordinance page and the city data API loaded fine. Tavily may do better. Test first, and fall back to the text Tavily Search returns, or to tenants-rights.org and illinoislegalaid.org.
+1. **Government sites block bots: tested, and Tavily gets through.** Direct fetches of several city pages returned 403. Tavily Extract (`basic`) read all of them at 12:55pm: the heat ordinance page, Municipal Code 5-12-110, the city RLTO summary PDF, tenants-rights.org and illinoislegalaid.org. This is also a good answer to "why Tavily?"
 2. **Credits missing.** One working key per service is enough for the whole team. Share it privately, not in the repo.
 3. **Slow run on stage.** The live trace covers the wait. If it passes 45 seconds, press the saved-run button and say that it is a saved run.
 4. **Wrong law on screen.** Only `docs/LAW_FACTS.md` numbers marked confirmed go in `rules.py`.
